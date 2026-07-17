@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Meu Mundo de Blocos 🧱</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    font-family: 'Comic Sans MS', 'Chalkboard SE', 'Segoe UI', sans-serif;
+    background: linear-gradient(180deg, #7ec8ff 0%, #b8e4ff 100%);
+    transition: background 0.8s;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: manipulation;
+  }
+
+  body.noite {
+    background: linear-gradient(180deg, #1a2352 0%, #33406e 100%);
+  }
+
+  #app {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    align-items: center;
+  }
+
+  /* ---------- Cabeçalho ---------- */
+  header {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 14px;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  h1 {
+    font-size: clamp(16px, 3vw, 26px);
+    color: #fff;
+    text-shadow: 2px 2px 0 rgba(0,0,0,0.25);
+    white-space: nowrap;
+  }
+
+  .botoes-topo { display: flex; gap: 10px; }
+
+  .btn-grande {
+    font-family: inherit;
+    font-size: clamp(14px, 2.5vw, 20px);
+    font-weight: bold;
+    padding: 10px 16px;
+    border: none;
+    border-radius: 16px;
+    cursor: pointer;
+    color: #fff;
+    box-shadow: 0 4px 0 rgba(0,0,0,0.25);
+    transition: transform 0.08s;
+  }
+  .btn-grande:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(0,0,0,0.25); }
+
+  #btnFundo  { background: #ff9f1c; }
+  #btnLimpar { background: #e74c3c; }
+
+  /* ---------- Área do jogo ---------- */
+  #areaJogo {
+    flex: 1;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 6px;
+    min-height: 0;
+  }
+
+  canvas#tela {
+    border-radius: 14px;
+    box-shadow: 0 6px 24px rgba(0,0,0,0.3);
+    touch-action: none;   /* essencial: impede a página de rolar ao desenhar no tablet */
+    cursor: crosshair;
+    background: transparent;
+  }
+
+  /* ---------- Hotbar ---------- */
+  #hotbar {
+    display: flex;
+    gap: clamp(4px, 1vw, 10px);
+    padding: 10px 12px 14px;
+    justify-content: center;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    width: 100%;
+  }
+
+  .slot {
+    width: clamp(52px, 9vw, 76px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    border: none;
+    background: rgba(255,255,255,0.85);
+    border-radius: 14px;
+    padding: 6px 4px 4px;
+    cursor: pointer;
+    box-shadow: 0 4px 0 rgba(0,0,0,0.2);
+    transition: transform 0.1s;
+  }
+  .slot:active { transform: scale(0.93); }
+
+  .slot canvas {
+    width: clamp(34px, 6.5vw, 52px);
+    height: clamp(34px, 6.5vw, 52px);
+    border-radius: 8px;
+    image-rendering: pixelated;
+  }
+
+  .slot .emoji-tool {
+    font-size: clamp(26px, 5.5vw, 42px);
+    line-height: 1;
+    width: clamp(34px, 6.5vw, 52px);
+    height: clamp(34px, 6.5vw, 52px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .slot span {
+    font-size: clamp(9px, 1.6vw, 13px);
+    font-weight: bold;
+    color: #444;
+    white-space: nowrap;
+  }
+
+  .slot.ativo {
+    background: #ffe14d;
+    outline: 4px solid #ffb700;
+    transform: translateY(-8px) scale(1.08);
+  }
+  .slot.ativo:active { transform: translateY(-8px) scale(1.0); }
+
+  /* ---------- Modal de confirmação ---------- */
+  #modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.55);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+  }
+  #modal.aberto { display: flex; }
+
+  .caixa-modal {
+    background: #fff;
+    border-radius: 24px;
+    padding: 28px 34px;
+    text-align: center;
+    max-width: 90vw;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.4);
+    animation: pula 0.25s ease-out;
+  }
+  @keyframes pula {
+    from { transform: scale(0.7); opacity: 0; }
+    to   { transform: scale(1);   opacity: 1; }
+  }
+
+  .caixa-modal p {
+    font-size: clamp(18px, 4vw, 28px);
+    font-weight: bold;
+    color: #333;
+    margin-bottom: 22px;
+  }
+
+  .caixa-modal .btns { display: flex; gap: 16px; justify-content: center; }
+
+  .caixa-modal button {
+    font-family: inherit;
+    font-size: clamp(16px, 3.5vw, 24px);
+    font-weight: bold;
+    padding: 14px 26px;
+    border: none;
+    border-radius: 18px;
+    cursor: pointer;
+    color: #fff;
+    box-shadow: 0 4px 0 rgba(0,0,0,0.25);
+  }
+  .caixa-modal button:active { transform: translateY(3px); box-shadow: none; }
+  #btnSim { background: #2ecc71; }
+  #btnNao { background: #e74c3c; }
+</style>
+</head>
+<body>
+
+<div id="app">
+  <header>
+    <h1>🧱 Meu Mundo de Blocos</h1>
+    <div class="botoes-topo">
+      <button id="btnFundo"  class="btn-grande">🌙 Noite</button>
+      <button id="btnLimpar" class="btn-grande">🧹 Limpar</button>
+    </div>
+  </header>
+
+  <div id="areaJogo">
+    <canvas id="tela"></canvas>
+  </div>
+
+  <div id="hotbar"></div>
+</div>
+
+<div id="modal">
+  <div class="caixa-modal">
+    <p>Apagar tudo? 😮</p>
+    <div class="btns">
+      <button id="btnSim">Sim! 🧹</button>
+      <button id="btnNao">Não! ✋</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+
+/* =========================================================
+   CONFIGURAÇÃO DO MUNDO
+   ========================================================= */
+const COLS = 20;
+const ROWS = 13;
+
+// grade[linha][coluna] = id do bloco ou null
+const grade = Array.from({ length: ROWS }, () => Array(COLS).fill(null));
+
+/* =========================================================
+   DEFINIÇÃO DOS BLOCOS (cada um sabe se desenhar)
+   ========================================================= */
+
+// Pseudo-aleatório determinístico por célula: as "pintinhas" das
+// texturas ficam sempre no mesmo lugar entre um redesenho e outro.
+function rand(col, row, i) {
+  const n = Math.sin(col * 127.1 + row * 311.7 + i * 74.7) * 43758.5453;
+  return n - Math.floor(n);
+}
+
+const BLOCOS = {
+  grama: {
+    nome: "Grama",
+    desenhar(ctx, x, y, s, c, r) {
+      ctx.fillStyle = "#8d5a2b";
+      ctx.fillRect(x, y, s, s);
+      for (let i = 0; i < 5; i++) {
+        ctx.fillStyle = rand(c, r, i) > 0.5 ? "#7a4a20" : "#a06a35";
+        ctx.fillRect(x + rand(c, r, i + 10) * s * 0.8, y + s * 0.4 + rand(c, r, i + 20) * s * 0.5, s * 0.14, s * 0.1);
+      }
+      ctx.fillStyle = "#4cae2f";
+      ctx.fillRect(x, y, s, s * 0.35);
+      ctx.fillStyle = "#63cf45";
+      for (let i = 0; i < 4; i++) {
+        ctx.fillRect(x + (i * 0.25 + rand(c, r, i + 30) * 0.1) * s, y, s * 0.1, s * 0.28);
+      }
+    }
+  },
+  terra: {
+    nome: "Terra",
+    desenhar(ctx, x, y, s, c, r) {
+      ctx.fillStyle = "#8d5a2b";
+      ctx.fillRect(x, y, s, s);
+      for (let i = 0; i < 8; i++) {
+        ctx.fillStyle = rand(c, r, i) > 0.5 ? "#7a4a20" : "#a06a35";
+        ctx.fillRect(x + rand(c, r, i + 10) * s * 0.85, y + rand(c, r, i + 20) * s * 0.85, s * 0.15, s * 0.12);
+      }
+    }
+  },
+  tijolo: {
+    nome: "Tijolo",
+    desenhar(ctx, x, y, s) {
+      ctx.fillStyle = "#c0392b";
+      ctx.fillRect(x, y, s, s);
+      ctx.strokeStyle = "#e8d5c4";
+      ctx.lineWidth = Math.max(1.5, s * 0.05);
+      ctx.beginPath();
+      // linhas horizontais
+      ctx.moveTo(x, y + s / 3);      ctx.lineTo(x + s, y + s / 3);
+      ctx.moveTo(x, y + (2 * s) / 3); ctx.lineTo(x + s, y + (2 * s) / 3);
+      // linhas verticais alternadas
+      ctx.moveTo(x + s / 2, y);              ctx.lineTo(x + s / 2, y + s / 3);
+      ctx.moveTo(x + s / 4, y + s / 3);      ctx.lineTo(x + s / 4, y + (2 * s) / 3);
+      ctx.moveTo(x + (3 * s) / 4, y + s / 3); ctx.lineTo(x + (3 * s) / 4, y + (2 * s) / 3);
+      ctx.moveTo(x + s / 2, y + (2 * s) / 3); ctx.lineTo(x + s / 2, y + s);
+      ctx.stroke();
+    }
+  },
+  madeira: {
+    nome: "Madeira",
+    desenhar(ctx, x, y, s) {
+      ctx.fillStyle = "#9c6b3c";
+      ctx.fillRect(x, y, s, s);
+      ctx.fillStyle = "#7d5227";
+      for (let i = 0; i < 4; i++) {
+        ctx.fillRect(x + (0.08 + i * 0.26) * s, y, s * 0.07, s);
+      }
+      ctx.fillStyle = "#b98a55";
+      ctx.fillRect(x + s * 0.42, y + s * 0.15, s * 0.06, s * 0.3);
+      ctx.fillRect(x + s * 0.68, y + s * 0.55, s * 0.06, s * 0.3);
+    }
+  },
+  folhas: {
+    nome: "Folhas",
+    desenhar(ctx, x, y, s, c, r) {
+      ctx.fillStyle = "#1e7d32";
+      ctx.fillRect(x, y, s, s);
+      for (let i = 0; i < 7; i++) {
+        ctx.fillStyle = rand(c, r, i) > 0.5 ? "#2ea043" : "#155724";
+        const tx = x + rand(c, r, i + 10) * s * 0.8;
+        const ty = y + rand(c, r, i + 20) * s * 0.8;
+        ctx.beginPath();
+        ctx.arc(tx + s * 0.08, ty + s * 0.08, s * 0.09, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  },
+  vidro: {
+    nome: "Vidro",
+    desenhar(ctx, x, y, s) {
+      ctx.fillStyle = "rgba(160, 220, 255, 0.45)";
+      ctx.fillRect(x, y, s, s);
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.9)";
+      ctx.lineWidth = Math.max(1.5, s * 0.06);
+      ctx.strokeRect(x + s * 0.06, y + s * 0.06, s * 0.88, s * 0.88);
+      // brilho diagonal
+      ctx.beginPath();
+      ctx.moveTo(x + s * 0.2, y + s * 0.75);
+      ctx.lineTo(x + s * 0.75, y + s * 0.2);
+      ctx.moveTo(x + s * 0.45, y + s * 0.85);
+      ctx.lineTo(x + s * 0.85, y + s * 0.45);
+      ctx.stroke();
+    }
+  },
+  agua: {
+    nome: "Água",
+    desenhar(ctx, x, y, s) {
+      ctx.fillStyle = "rgba(41, 128, 220, 0.8)";
+      ctx.fillRect(x, y, s, s);
+      ctx.strokeStyle = "rgba(180, 225, 255, 0.9)";
+      ctx.lineWidth = Math.max(1.5, s * 0.05);
+      for (let l = 0; l < 3; l++) {
+        const wy = y + s * (0.25 + l * 0.28);
+        ctx.beginPath();
+        ctx.moveTo(x + s * 0.08, wy);
+        ctx.quadraticCurveTo(x + s * 0.3, wy - s * 0.09, x + s * 0.5, wy);
+        ctx.quadraticCurveTo(x + s * 0.7, wy + s * 0.09, x + s * 0.92, wy);
+        ctx.stroke();
+      }
+    }
+  }
+};
+
+const ORDEM_BLOCOS = ["grama", "terra", "tijolo", "madeira", "folhas", "vidro", "agua"];
+
+/* =========================================================
+   ESTADO
+   ========================================================= */
+let ferramenta = "grama";   // id de bloco, ou "martelo"
+let ehNoite = false;
+
+/* =========================================================
+   SONS (Web Audio API — gerados na hora, sem arquivos)
+   ========================================================= */
+let audioCtx = null;
+
+function pegarAudio() {
+  if (!audioCtx) {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  }
+  if (audioCtx.state === "suspended") audioCtx.resume();
+  return audioCtx;
+}
+
+// "pop" alegre ao colocar bloco
+function somColocar() {
+  const ac = pegarAudio();
+  const t = ac.currentTime;
+  const osc = ac.createOscillator();
+  const gain = ac.createGain();
+  osc.type = "sine";
+  osc.frequency.setValueAtTime(330, t);
+  osc.frequency.exponentialRampToValueAtTime(660, t + 0.09);
+  gain.gain.setValueAtTime(0.35, t);
+  gain.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
+  osc.connect(gain).connect(ac.destination);
+  osc.start(t);
+  osc.stop(t + 0.15);
+}
+
+// "clack" de quebra ao remover bloco (ruído + tom grave)
+function somQuebrar() {
+  const ac = pegarAudio();
+  const t = ac.currentTime;
+
+  // rajada de ruído
+  const dur = 0.12;
+  const buffer = ac.createBuffer(1, ac.sampleRate * dur, ac.sampleRate);
+  const dados = buffer.getChannelData(0);
+  for (let i = 0; i < dados.length; i++) {
+    dados[i] = (Math.random() * 2 - 1) * (1 - i / dados.length);
+  }
+  const ruido = ac.createBufferSource();
+  ruido.buffer = buffer;
+  const filtro = ac.createBiquadFilter();
+  filtro.type = "lowpass";
+  filtro.frequency.value = 1400;
+  const gRuido = ac.createGain();
+  gRuido.gain.setValueAtTime(0.4, t);
+  ruido.connect(filtro).connect(gRuido).connect(ac.destination);
+  ruido.start(t);
+
+  // tom grave descendente
+  const osc = ac.createOscillator();
+  const gOsc = ac.createGain();
+  osc.type = "square";
+  osc.frequency.setValueAtTime(180, t);
+  osc.frequency.exponentialRampToValueAtTime(70, t + 0.1);
+  gOsc.gain.setValueAtTime(0.18, t);
+  gOsc.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
+  osc.connect(gOsc).connect(ac.destination);
+  osc.start(t);
+  osc.stop(t + 0.13);
+}
+
+/* =========================================================
+   CANVAS E DESENHO
+   ========================================================= */
+const canvas = document.getElementById("tela");
+const ctx = canvas.getContext("2d");
+let cell = 32;   // tamanho da célula em px CSS
+
+// estrelas fixas para o céu noturno
+const estrelas = [];
+for (let i = 0; i < 60; i++) {
+  estrelas.push({ x: Math.random(), y: Math.random(), t: Math.random() });
+}
+
+function ajustarTamanho() {
+  const area = document.getElementById("areaJogo");
+  const dispW = area.clientWidth - 12;
+  const dispH = area.clientHeight - 12;
+  cell = Math.max(16, Math.floor(Math.min(dispW / COLS, dispH / ROWS)));
+
+  const w = cell * COLS;
+  const h = cell * ROWS;
+  const dpr = window.devicePixelRatio || 1;
+  canvas.style.width = w + "px";
+  canvas.style.height = h + "px";
+  canvas.width = w * dpr;
+  canvas.height = h * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  desenhar();
+}
+
+function desenharCeu() {
+  const w = cell * COLS, h = cell * ROWS;
+  const grad = ctx.createLinearGradient(0, 0, 0, h);
+  if (ehNoite) {
+    grad.addColorStop(0, "#141b45");
+    grad.addColorStop(1, "#2c3763");
+  } else {
+    grad.addColorStop(0, "#63b8ff");
+    grad.addColorStop(1, "#aee2ff");
+  }
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, w, h);
+
+  if (ehNoite) {
+    // estrelas
+    for (const e of estrelas) {
+      ctx.fillStyle = "rgba(255,255,240," + (0.4 + e.t * 0.6) + ")";
+      const es = 1 + e.t * 2;
+      ctx.fillRect(e.x * w, e.y * h * 0.9, es, es);
+    }
+    // lua
+    ctx.fillStyle = "#f5f3ce";
+    ctx.beginPath();
+    ctx.arc(w * 0.85, h * 0.16, cell * 0.9, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#e0deb0";
+    ctx.beginPath();
+    ctx.arc(w * 0.83, h * 0.14, cell * 0.2, 0, Math.PI * 2);
+    ctx.arc(w * 0.87, h * 0.19, cell * 0.14, 0, Math.PI * 2);
+    ctx.fill();
+  } else {
+    // sol
+    const sx = w * 0.85, sy = h * 0.16, srad = cell * 0.9;
+    ctx.strokeStyle = "#ffd93b";
+    ctx.lineWidth = cell * 0.12;
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      ctx.beginPath();
+      ctx.moveTo(sx + Math.cos(a) * srad * 1.25, sy + Math.sin(a) * srad * 1.25);
+      ctx.lineTo(sx + Math.cos(a) * srad * 1.6, sy + Math.sin(a) * srad * 1.6);
+      ctx.stroke();
+    }
+    ctx.fillStyle = "#ffd93b";
+    ctx.beginPath();
+    ctx.arc(sx, sy, srad, 0, Math.PI * 2);
+    ctx.fill();
+    // nuvens
+    ctx.fillStyle = "rgba(255,255,255,0.9)";
+    for (const [nx, ny] of [[0.18, 0.14], [0.5, 0.08]]) {
+      const cx = w * nx, cy = h * ny;
+      ctx.beginPath();
+      ctx.arc(cx, cy, cell * 0.5, 0, Math.PI * 2);
+      ctx.arc(cx + cell * 0.6, cy - cell * 0.15, cell * 0.55, 0, Math.PI * 2);
+      ctx.arc(cx + cell * 1.2, cy, cell * 0.45, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+}
+
+function desenhar() {
+  desenharCeu();
+
+  // linhas da grade (bem suaves)
+  ctx.strokeStyle = ehNoite ? "rgba(255,255,255,0.08)" : "rgba(255,255,255,0.35)";
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (let c = 1; c < COLS; c++) {
+    ctx.moveTo(c * cell, 0);
+    ctx.lineTo(c * cell, ROWS * cell);
+  }
+  for (let r = 1; r < ROWS; r++) {
+    ctx.moveTo(0, r * cell);
+    ctx.lineTo(COLS * cell, r * cell);
+  }
+  ctx.stroke();
+
+  // blocos
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      const id = grade[r][c];
+      if (id) BLOCOS[id].desenhar(ctx, c * cell, r * cell, cell, c, r);
+    }
+  }
+}
+
+/* =========================================================
+   INTERAÇÃO (mouse + toque, com pintura arrastando)
+   ========================================================= */
+let pintando = false;
+let modoPintura = "colocar"; // "colocar" ou "apagar"
+
+function celulaDoEvento(ev) {
+  const rect = canvas.getBoundingClientRect();
+  const c = Math.floor((ev.clientX - rect.left) / cell);
+  const r = Math.floor((ev.clientY - rect.top) / cell);
+  if (c < 0 || c >= COLS || r < 0 || r >= ROWS) return null;
+  return { c, r };
+}
+
+function aplicar(pos) {
+  if (!pos) return;
+  const { c, r } = pos;
+  if (modoPintura === "apagar") {
+    if (grade[r][c] !== null) {
+      grade[r][c] = null;
+      somQuebrar();
+      desenhar();
+    }
+  } else {
+    if (grade[r][c] !== ferramenta) {
+      grade[r][c] = ferramenta;
+      somColocar();
+      desenhar();
+    }
+  }
+}
+
+canvas.addEventListener("pointerdown", (ev) => {
+  ev.preventDefault();
+  pegarAudio(); // desbloqueia o áudio no primeiro toque
+  pintando = true;
+  // botão direito do mouse OU ferramenta martelo = apagar
+  modoPintura = (ev.button === 2 || ferramenta === "martelo") ? "apagar" : "colocar";
+  canvas.setPointerCapture(ev.pointerId);
+  aplicar(celulaDoEvento(ev));
+});
+
+canvas.addEventListener("pointermove", (ev) => {
+  if (!pintando) return;
+  ev.preventDefault();
+  aplicar(celulaDoEvento(ev));
+});
+
+function pararPintura() { pintando = false; }
+canvas.addEventListener("pointerup", pararPintura);
+canvas.addEventListener("pointercancel", pararPintura);
+
+// sem menu de contexto no clique direito
+canvas.addEventListener("contextmenu", (ev) => ev.preventDefault());
+
+/* =========================================================
+   HOTBAR
+   ========================================================= */
+const hotbar = document.getElementById("hotbar");
+
+function criarSlot(id, nome, conteudo) {
+  const btn = document.createElement("button");
+  btn.className = "slot";
+  btn.dataset.id = id;
+  btn.appendChild(conteudo);
+  const rotulo = document.createElement("span");
+  rotulo.textContent = nome;
+  btn.appendChild(rotulo);
+  btn.addEventListener("click", () => {
+    pegarAudio();
+    ferramenta = id;
+    document.querySelectorAll(".slot").forEach(s => s.classList.toggle("ativo", s.dataset.id === id));
+  });
+  hotbar.appendChild(btn);
+  return btn;
+}
+
+// slots de blocos (com a textura de verdade desenhada em miniatura)
+for (const id of ORDEM_BLOCOS) {
+  const mini = document.createElement("canvas");
+  mini.width = 52;
+  mini.height = 52;
+  const mctx = mini.getContext("2d");
+  if (id === "vidro" || id === "agua") {
+    // fundo de céu para dar contraste nos blocos transparentes
+    mctx.fillStyle = "#cdeaff";
+    mctx.fillRect(0, 0, 52, 52);
+  }
+  BLOCOS[id].desenhar(mctx, 0, 0, 52, 3, 5);
+  criarSlot(id, BLOCOS[id].nome, mini);
+}
+
+// slot da ferramenta martelo (apagar)
+const emojiMartelo = document.createElement("div");
+emojiMartelo.className = "emoji-tool";
+emojiMartelo.textContent = "🔨";
+criarSlot("martelo", "Quebrar", emojiMartelo);
+
+// grama começa selecionada
+document.querySelector('.slot[data-id="grama"]').classList.add("ativo");
+
+/* =========================================================
+   BOTÕES DO TOPO
+   ========================================================= */
+const btnFundo = document.getElementById("btnFundo");
+btnFundo.addEventListener("click", () => {
+  pegarAudio();
+  ehNoite = !ehNoite;
+  document.body.classList.toggle("noite", ehNoite);
+  btnFundo.textContent = ehNoite ? "☀️ Dia" : "🌙 Noite";
+  desenhar();
+});
+
+const modal = document.getElementById("modal");
+document.getElementById("btnLimpar").addEventListener("click", () => {
+  modal.classList.add("aberto");
+});
+document.getElementById("btnNao").addEventListener("click", () => {
+  modal.classList.remove("aberto");
+});
+document.getElementById("btnSim").addEventListener("click", () => {
+  for (let r = 0; r < ROWS; r++) grade[r].fill(null);
+  modal.classList.remove("aberto");
+  somQuebrar();
+  desenhar();
+});
+
+/* =========================================================
+   INÍCIO
+   ========================================================= */
+window.addEventListener("resize", ajustarTamanho);
+ajustarTamanho();
+</script>
+</body>
+</html>

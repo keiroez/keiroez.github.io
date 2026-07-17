@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>O Ateliê de Da Vinci</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='0.9em' font-size='90'>🎨</text></svg>">
+<style>
+/* ============================================================
+   O ATELIÊ DE DA VINCI — estilo renascentista
+   ============================================================ */
+:root{
+  --tinta:#4a2e13;
+  --sanguinea:#9c4a22;
+  --papel:#ead9b3;
+  --ouro:#c9a445;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+
+body{
+  min-height:100vh;
+  font-family:'Palatino Linotype',Palatino,Georgia,'Times New Roman',serif;
+  color:var(--tinta);
+  background:
+    radial-gradient(1100px 700px at 50% -5%, rgba(255,248,224,.55), transparent 65%),
+    radial-gradient(900px 900px at 105% 105%, rgba(120,80,30,.25), transparent 60%),
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2'/><feColorMatrix type='matrix' values='0 0 0 0 0.42 0 0 0 0 0.33 0 0 0 0 0.18 0 0 0 0.06 0'/></filter><rect width='300' height='300' filter='url(%23n)'/></svg>"),
+    linear-gradient(160deg,#e9dab2,#dcc795 45%,#cdb37e);
+  background-attachment:fixed;
+}
+
+/* ---------- Cabeçalho ---------- */
+header{
+  text-align:center;
+  padding:28px 16px 10px;
+}
+header h1{
+  font-size:clamp(1.9rem,4.5vw,3.1rem);
+  font-variant:small-caps;
+  letter-spacing:.12em;
+  color:#4a2e13;
+  text-shadow:0 1px 0 rgba(255,250,230,.8), 0 3px 8px rgba(90,60,20,.25);
+}
+header .ornament{
+  font-size:1.1rem;
+  color:var(--sanguinea);
+  letter-spacing:.6em;
+  margin-top:2px;
+}
+header p.sub{
+  font-style:italic;
+  color:#6d4a24;
+  margin-top:6px;
+  font-size:clamp(.9rem,2vw,1.05rem);
+}
+
+/* ---------- Moldura de madeira ---------- */
+.frame{
+  position:relative;
+  display:inline-block;
+  padding:16px;
+  border-radius:6px;
+  background:
+    repeating-linear-gradient(93deg, rgba(0,0,0,.10) 0 2px, transparent 2px 7px),
+    linear-gradient(135deg,#8a5a2b,#6d4420 30%,#9464312 55%,#5c3a1b 80%,#7a4f26);
+  background-color:#7a4f26;
+  box-shadow:
+    inset 0 0 0 3px #45290f,
+    inset 0 0 0 6px #a97e42,
+    inset 0 0 0 8px #5c3a1b,
+    0 14px 32px rgba(55,32,8,.45);
+  transition:box-shadow .6s ease;
+}
+.frame canvas{display:block;background:var(--papel);box-shadow:inset 0 0 18px rgba(90,60,20,.35)}
+.frame.small{padding:10px;box-shadow:
+    inset 0 0 0 2px #45290f,
+    inset 0 0 0 4px #a97e42,
+    inset 0 0 0 6px #5c3a1b,
+    0 8px 18px rgba(55,32,8,.4);}
+
+/* moldura dourada da obra concluída */
+.frame.golden{
+  background:
+    repeating-linear-gradient(93deg, rgba(120,70,0,.15) 0 2px, transparent 2px 6px),
+    linear-gradient(135deg,#e8c464,#b8892e 30%,#f4dd8b 52%,#a97a20 78%,#e2bd58);
+  animation:goldGlow 2.2s ease-in-out infinite;
+}
+@keyframes goldGlow{
+  0%,100%{box-shadow:inset 0 0 0 3px #7a5410, inset 0 0 0 6px #f7e3a0, inset 0 0 0 8px #8a621a, 0 0 26px 6px rgba(244,206,102,.55), 0 14px 32px rgba(55,32,8,.45);}
+  50%   {box-shadow:inset 0 0 0 3px #7a5410, inset 0 0 0 6px #fff2c8, inset 0 0 0 8px #8a621a, 0 0 48px 14px rgba(255,222,120,.85), 0 14px 32px rgba(55,32,8,.45);}
+}
+
+/* ---------- Galeria ---------- */
+#gallery{max-width:1100px;margin:14px auto 60px;padding:0 18px;text-align:center}
+#gallery .cards{
+  display:flex;flex-wrap:wrap;justify-content:center;gap:34px;margin-top:22px;
+}
+.card{cursor:pointer;transition:transform .25s ease;width:212px}
+.card:hover{transform:translateY(-6px) rotate(-.5deg)}
+.card:hover .frame.small{box-shadow:
+    inset 0 0 0 2px #45290f, inset 0 0 0 4px #d9b169, inset 0 0 0 6px #5c3a1b,
+    0 12px 26px rgba(55,32,8,.5), 0 0 20px rgba(230,190,90,.5);}
+.card figcaption{margin-top:10px}
+.card h3{font-size:1.02rem;font-variant:small-caps;letter-spacing:.05em}
+.card p{font-size:.8rem;font-style:italic;color:#7a5a30;margin-top:2px}
+.card .hint{font-size:.72rem;color:#9c6a2c;opacity:0;transition:opacity .25s}
+.card:hover .hint{opacity:1}
+
+/* ---------- Ateliê / área de trabalho ---------- */
+#studio{max-width:1180px;margin:0 auto 70px;padding:0 14px;display:none}
+#studio.open{display:block}
+
+.toolbar{
+  display:flex;flex-wrap:wrap;justify-content:center;align-items:center;
+  gap:12px;margin:8px auto 20px;
+}
+.btn{
+  font-family:inherit;font-size:.92rem;font-variant:small-caps;letter-spacing:.05em;
+  color:#40260e;cursor:pointer;
+  padding:9px 18px;border-radius:9px;
+  border:2px solid #7a5527;
+  background:linear-gradient(#f8ecc9,#e6cd96 60%,#d9ba7c);
+  box-shadow:0 3px 0 #8a6330, 0 6px 12px rgba(70,45,15,.3), inset 0 1px 0 rgba(255,255,255,.7);
+  transition:transform .12s ease, box-shadow .12s ease, filter .2s;
+}
+.btn:hover{filter:brightness(1.05)}
+.btn:active{transform:translateY(3px);box-shadow:0 0 0 #8a6330, 0 2px 6px rgba(70,45,15,.3)}
+.btn.music.on{background:linear-gradient(#f4e0a0,#e5c261 60%,#d3a94a);border-color:#8a6a18}
+#progress{
+  font-style:italic;font-size:.9rem;color:#6d4a24;
+  padding:6px 14px;border:1px dashed #a5804a;border-radius:20px;background:rgba(255,248,225,.4);
+}
+#artTitle{
+  text-align:center;font-variant:small-caps;letter-spacing:.1em;
+  font-size:clamp(1.2rem,3vw,1.7rem);margin:4px 0 2px;
+}
+
+.workspace{
+  display:flex;justify-content:center;align-items:flex-start;
+  gap:38px;flex-wrap:wrap;
+}
+
+/* ---------- Cavalete ---------- */
+.easel{position:relative;padding-bottom:46px}
+.easel::before,.easel::after{
+  content:"";position:absolute;z-index:-1;top:30px;bottom:0;width:20px;border-radius:8px;
+  background:linear-gradient(90deg,#5c3a1b,#8a5a2b 45%,#5c3a1b);
+  box-shadow:0 10px 16px rgba(55,32,8,.4);
+}
+.easel::before{left:8%;transform:rotate(7deg)}
+.easel::after{right:8%;transform:rotate(-7deg)}
+.easel .peg{
+  position:absolute;left:50%;top:-26px;transform:translateX(-50%);
+  width:22px;height:52px;border-radius:8px;z-index:-1;
+  background:linear-gradient(90deg,#5c3a1b,#8a5a2b 45%,#5c3a1b);
+}
+.easel .shelf{
+  position:absolute;left:-4%;right:-4%;bottom:18px;height:18px;border-radius:5px;
+  background:linear-gradient(#96683a,#6d4420);
+  box-shadow:0 6px 12px rgba(55,32,8,.45), inset 0 2px 0 rgba(255,230,180,.35);
+}
+
+/* cursor pincel na tela */
+#paint{
+  cursor:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32'><polygon points='3,29 10,20 14,24' fill='%23694117'/><polygon points='3,29 8,22 11,25' fill='%23c98f4a'/><polygon points='10,20 14,24 17.5,20.5 13.5,16.5' fill='%23b9b9c4' stroke='%23777' stroke-width='0.6'/><polygon points='13.5,16.5 17.5,20.5 29,7.5 26.5,4.5' fill='%238a5a2b' stroke='%235c3a1b' stroke-width='0.8'/></svg>") 3 29, crosshair;
+  touch-action:none;
+  max-width:100%;height:auto;
+}
+
+/* mensagem de obra concluída */
+#doneOverlay{
+  position:absolute;inset:16px;display:none;align-items:center;justify-content:center;
+  background:radial-gradient(ellipse at center, rgba(50,32,8,.72), rgba(50,32,8,.86));
+  text-align:center;cursor:pointer;
+}
+#doneOverlay.show{display:flex;animation:fadeIn 1.1s ease}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+#doneOverlay .inner{color:#f6e7bd;padding:20px;animation:riseIn 1.2s ease}
+@keyframes riseIn{from{transform:translateY(18px);opacity:0}to{transform:none;opacity:1}}
+#doneOverlay .stars{color:#ffd977;letter-spacing:.5em;font-size:1.1rem}
+#doneOverlay h2{
+  font-variant:small-caps;letter-spacing:.12em;font-size:clamp(1.3rem,3.4vw,2rem);
+  margin:10px 0 6px;color:#ffe9a8;text-shadow:0 0 18px rgba(255,215,120,.7);
+}
+#doneOverlay .sig{
+  font-family:'Segoe Script','Brush Script MT',cursive;
+  font-size:1.35rem;color:#f0cf7e;margin-top:14px;transform:rotate(-3deg);
+}
+#doneOverlay .tip{font-size:.72rem;font-style:italic;opacity:.75;margin-top:16px}
+
+/* ---------- Paleta do pintor ---------- */
+.palette-box{text-align:center;max-width:260px}
+.palette-box svg{filter:drop-shadow(0 12px 18px rgba(55,32,8,.45));overflow:visible}
+.pigment{cursor:pointer;stroke:#3a230d;stroke-width:2;transition:transform .15s ease}
+.pigment:hover{transform:scale(1.1);transform-origin:center;transform-box:fill-box}
+.pigment.sel{stroke:#ffd977;stroke-width:4;filter:drop-shadow(0 0 7px rgba(255,214,110,.9))}
+#pigName{
+  margin-top:10px;font-variant:small-caps;letter-spacing:.06em;font-size:1rem;color:#4a2e13;
+}
+#pigName b{display:block;font-size:.78rem;font-weight:normal;font-style:italic;color:#7a5a30}
+.palette-hint{font-size:.74rem;font-style:italic;color:#8a6537;margin-top:8px}
+
+footer{
+  text-align:center;padding:18px;font-size:.78rem;font-style:italic;color:#7a5a30;
+}
+
+@media (max-width:860px){
+  .workspace{gap:20px}
+  .easel::before,.easel::after{display:none}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>O Ateliê de Da Vinci</h1>
+  <div class="ornament">❦ ✦ ❦</div>
+  <p class="sub">Escolha um esboço, molhe o pincel nos pigmentos e crie a sua obra-prima renascentista</p>
+</header>
+
+<!-- ================= GALERIA ================= -->
+<main id="gallery">
+  <div class="cards" id="cards"></div>
+</main>
+
+<!-- ================= ATELIÊ ================= -->
+<main id="studio">
+  <h2 id="artTitle"></h2>
+  <div class="toolbar">
+    <button class="btn" id="btnBack">⟵ Voltar para a Galeria</button>
+    <button class="btn" id="btnClear">✧ Limpar Tela</button>
+    <button class="btn" id="btnSave">⤓ Baixar Obra-Prima</button>
+    <button class="btn music" id="btnMusic">♪ Música: desligada</button>
+    <span id="progress"></span>
+  </div>
+
+  <div class="workspace">
+    <div class="easel">
+      <div class="peg"></div>
+      <div class="frame" id="frame">
+        <canvas id="paint" width="480" height="580"></canvas>
+        <div id="doneOverlay">
+          <div class="inner">
+            <div class="stars">✦ ✦ ✦</div>
+            <h2>Obra-Prima Concluída!</h2>
+            <div>Digna das paredes de Florença.</div>
+            <div class="sig">~ Leonardo di ser Piero ~</div>
+            <div class="tip">(clique para continuar admirando a pintura)</div>
+          </div>
+        </div>
+      </div>
+      <div class="shelf"></div>
+    </div>
+
+    <aside class="palette-box">
+      <svg id="paletteSvg" viewBox="0 0 260 360" width="235" role="listbox" aria-label="Paleta de pigmentos">
+        <defs>
+          <linearGradient id="wood" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0"  stop-color="#a5763f"/>
+            <stop offset=".35" stop-color="#7d5226"/>
+            <stop offset=".6" stop-color="#94念6538"/>
+            <stop offset="1"  stop-color="#5c3a1b"/>
+          </linearGradient>
+          <radialGradient id="hole" cx=".5" cy=".45" r=".65">
+            <stop offset="0" stop-color="#d9c493"/>
+            <stop offset=".8" stop-color="#c4a970"/>
+            <stop offset="1" stop-color="#3a230d"/>
+          </radialGradient>
+        </defs>
+        <!-- corpo da paleta -->
+        <path d="M130 8 C210 8 252 70 252 150 C252 240 212 302 152 338 C100 368 38 352 20 300 C6 260 30 234 58 226 C86 218 94 198 84 174 C70 140 24 148 14 110 C6 74 58 8 130 8 Z"
+              fill="url(#wood)" stroke="#3a230d" stroke-width="3"/>
+        <path d="M130 8 C210 8 252 70 252 150 C252 240 212 302 152 338 C100 368 38 352 20 300 C6 260 30 234 58 226 C86 218 94 198 84 174 C70 140 24 148 14 110 C6 74 58 8 130 8 Z"
+              fill="none" stroke="rgba(255,225,170,.35)" stroke-width="1.4" transform="translate(2,2)"/>
+        <!-- furo do polegar -->
+        <circle cx="66" cy="290" r="25" fill="url(#hole)" stroke="#3a230d" stroke-width="3"/>
+        <!-- pigmentos (inseridos via JS) -->
+        <g id="pigments"></g>
+      </svg>
+      <div id="pigName"></div>
+      <div class="palette-hint">Clique num pigmento e depois pinte (ou arraste o pincel sobre) as áreas do esboço.</div>
+    </aside>
+  </div>
+</main>
+
+<footer>Feito à mão no Canvas — anno domini MMXXVI ❦</footer>
+
+<script>
+"use strict";
+/* ============================================================
+   PIGMENTOS RENASCENTISTAS
+   ============================================================ */
+const PIGMENTS=[
+  {name:"Azul Ultramar",        sub:"lapis-lazuli moído",      color:"#2c4f9e"},
+  {name:"Terra de Siena Queimada",sub:"argila da Toscana",     color:"#8a3a24"},
+  {name:"Amarelo Ocre",         sub:"terra dourada",           color:"#c9913a"},
+  {name:"Verde Verdigris",      sub:"cobre envelhecido",       color:"#4f8f7c"},
+  {name:"Branco de Chumbo",     sub:"alvaiade perolado",       color:"#f1e8d4"},
+  {name:"Negro de Carvão",      sub:"videira calcinada",       color:"#2e2822"},
+  {name:"Púrpura Imperial",     sub:"tíria dos césares",       color:"#6f356b"},
+];
+
+/* ============================================================
+   GEOMETRIA — ajudantes de caminhos SVG
+   ============================================================ */
+const W=480, H=580;
+const ell=(cx,cy,rx,ry)=>`M ${cx-rx} ${cy} a ${rx} ${ry} 0 1 0 ${rx*2} 0 a ${rx} ${ry} 0 1 0 ${-rx*2} 0 Z`;
+const cir=(cx,cy,r)=>ell(cx,cy,r,r);
+/* forma "florida" — círculo com n pétalas/tufos, usado na juba e nas flores */
+function bumpy(cx,cy,r,n,k){
+  const p=[];
+  for(let i=0;i<n;i++){
+    const a=-Math.PI/2+i*2*Math.PI/n;
+    p.push([cx+r*Math.cos(a), cy+r*Math.sin(a)]);
+  }
+  let d=`M ${p[0][0].toFixed(1)} ${p[0][1].toFixed(1)}`;
+  for(let i=0;i<n;i++){
+    const b=p[(i+1)%n], mx=(p[i][0]+b[0])/2, my=(p[i][1]+b[1])/2;
+    d+=` Q ${(cx+(mx-cx)*k).toFixed(1)} ${(cy+(my-cy)*k).toFixed(1)} ${b[0].toFixed(1)} ${b[1].toFixed(1)}`;
+  }
+  return d+" Z";
+}
+
+/* ============================================================
+   OS 5 ESBOÇOS — regiões (pintáveis) + detalhes (traços)
+   Regiões listadas do fundo para a frente; o clique testa da
+   frente para o fundo, portanto sem varredura de pixels.
+   ============================================================ */
+const DRAWINGS=[
+{
+  title:"“Mona Lisa” Simplificada", sub:"óleo imaginado sobre álamo",
+  regions:[
+    {n:"Céu",      d:`M0 0 H${W} V${H} H0 Z`},
+    {n:"Paisagem", d:"M0 295 C60 275 120 300 180 288 C260 272 320 300 390 285 C425 278 455 288 480 280 V580 H0 Z"},
+    {n:"Vestido",  d:"M148 342 C118 400 88 480 72 580 L408 580 C394 480 362 400 332 342 C300 318 180 318 148 342 Z"},
+    {n:"Mãos",     d:"M128 512 C160 478 320 478 352 512 C330 552 150 552 128 512 Z"},
+    {n:"Colo",     d:"M198 278 L198 322 C186 338 176 346 168 352 C205 378 275 378 312 352 C304 346 294 338 282 322 L282 278 Z"},
+    {n:"Cabelos",  d:"M240 96 C162 96 138 172 144 244 C148 306 160 334 148 356 C186 372 294 372 332 356 C320 334 332 306 336 244 C342 172 318 96 240 96 Z"},
+    {n:"Rosto",    d:ell(240,206,52,66)},
+  ],
+  details:[
+    {d:"M216 192 Q226 185 236 191 M246 191 Q256 185 266 192",w:2},
+    {d:"M214 178 Q226 172 238 178 M244 178 Q256 172 268 178",w:1.3},
+    {d:"M242 198 C240 210 238 218 236 224 Q241 229 248 224",w:1.6},
+    {d:"M219 243 Q240 256 263 244",w:2.4},
+    {d:"M214 240 Q217 244 221 246 M268 241 Q265 245 261 246",w:1.2},
+    {d:"M196 148 C210 130 270 130 284 148",w:1.4},
+    {d:"M168 200 C160 260 164 310 176 348 M312 200 C320 260 316 310 304 348",w:1.4},
+    {d:"M194 152 C184 192 182 232 186 272 M286 152 C296 192 298 232 294 272",w:1.1},
+    {d:"M198 300 C215 318 265 318 282 300",w:1.4},
+    {d:"M180 516 C210 504 240 506 252 514 M200 528 C230 518 258 520 272 528",w:1.4},
+    {d:"M180 380 C170 440 160 500 156 560 M300 380 C310 440 320 500 324 560 M240 372 C238 440 238 500 240 560",w:1.1},
+    {d:"M18 320 C45 335 40 365 25 385 M462 318 C438 336 444 366 458 386",w:1.2},
+    {d:"M0 265 C40 258 70 268 100 262 M380 262 C410 256 450 266 480 260",w:1.1},
+    {d:"M418 300 L444 300 M424 300 L424 312 M438 300 L438 312",w:1.1},
+  ]
+},
+{
+  title:"O Homem Vitruviano", sub:"as proporções do corpo humano",
+  regions:[
+    {n:"Fundo",        d:`M0 0 H${W} V${H} H0 Z`},
+    {n:"Quadrado",     d:"M100 148 H380 V428 H100 Z"},
+    {n:"Círculo",      d:cir(240,262,150)},
+    {n:"Braço esquerdo",d:"M212 202 L104 192 L104 214 L212 224 Z"},
+    {n:"Braço direito", d:"M268 202 L376 192 L376 214 L268 224 Z"},
+    {n:"Perna esquerda",d:"M236 318 L214 302 L206 420 L228 424 L238 336 Z"},
+    {n:"Perna direita", d:"M244 318 L266 302 L274 420 L252 424 L242 336 Z"},
+    {n:"Tronco",       d:"M226 174 L254 174 L258 198 L272 204 L266 304 L240 320 L214 304 L208 204 L222 198 Z"},
+    {n:"Cabeça",       d:cir(240,148,25)},
+  ],
+  details:[
+    {d:"M214 204 L134 158 M218 212 L138 166 M266 204 L346 158 M262 212 L342 166",w:1.6},
+    {d:"M134 158 L124 150 M138 166 L128 172 M346 158 L356 150 M342 166 L352 172",w:1.3},
+    {d:"M230 312 L162 408 M238 320 L172 414 M250 312 L318 408 M242 320 L308 414",w:1.6},
+    {d:"M162 408 L146 416 M172 414 L160 424 M318 408 L334 416 M308 414 L320 424",w:1.3},
+    {d:"M206 420 L190 424 M274 420 L290 424",w:1.6},
+    {d:"M104 192 L92 187 M104 214 L92 219 M376 192 L388 187 M376 214 L388 219",w:1.3},
+    {d:"M232 144 L238 144 M244 144 L250 144 M235 160 Q240 163 245 160",w:1.4},
+    {d:"M222 132 C226 122 254 122 258 132",w:1.4},
+    {d:"M222 232 L258 232 M238 262 Q240 265 242 262",w:1.2},
+    {d:"M100 288 L110 288 M370 288 L380 288 M240 148 L240 138",w:1},
+    {d:"M118 408 C130 396 142 404 140 416 M362 408 C350 396 338 404 340 416",w:1},
+  ]
+},
+{
+  title:"Retrato de um Leão", sub:"homenagem ao nome do mestre",
+  regions:[
+    {n:"Fundo",         d:`M0 0 H${W} V${H} H0 Z`},
+    {n:"Juba",          d:bumpy(240,285,178,14,1.3)},
+    {n:"Orelha esquerda",d:cir(150,152,26)},
+    {n:"Orelha direita", d:cir(330,152,26)},
+    {n:"Face",          d:cir(240,285,106)},
+    {n:"Focinho",       d:ell(240,338,60,44)},
+    {n:"Nariz",         d:"M220 320 Q240 308 260 320 L242 344 Q240 346 238 344 Z"},
+  ],
+  details:[
+    {d:"M196 258 Q212 246 228 258 Q212 266 196 258 M252 258 Q268 246 284 258 Q268 266 252 258",w:2},
+    {d:"M209 254 Q212 259 215 254 M265 254 Q268 259 271 254",w:1.6},
+    {d:"M190 242 Q212 232 232 244 M248 244 Q268 232 290 242",w:1.4},
+    {d:"M240 346 L240 360 M240 360 Q220 376 202 364 M240 360 Q260 376 278 364",w:1.8},
+    {d:"M228 372 Q240 380 252 372",w:1.4},
+    {d:"M198 338 L168 332 M200 348 L172 352 M282 338 L312 332 M280 348 L308 352",w:1.2},
+    {d:"M140 144 Q150 134 162 142 M318 142 Q330 134 340 144",w:1.4},
+    {d:"M240 110 L240 132 M180 122 L192 142 M300 122 L288 142 M118 190 L140 202 M362 190 L340 202 M100 270 L124 274 M380 270 L356 274 M130 380 L152 366 M350 380 L328 366 M200 448 L208 424 M280 448 L272 424 M240 458 L240 434",w:1.5},
+    {d:"M196 210 C210 200 226 198 240 202 M284 210 C270 200 254 198 240 202",w:1.1},
+  ]
+},
+{
+  title:"Máquina Voadora", sub:"estudo para um planador alado",
+  regions:[
+    {n:"Céu",          d:`M0 0 H${W} V${H} H0 Z`},
+    {n:"Asa esquerda", d:"M238 296 C196 240 124 212 38 230 C62 248 70 266 63 282 C90 286 102 298 100 312 C124 312 136 322 136 336 C160 332 174 340 178 354 C202 346 224 330 238 314 Z"},
+    {n:"Asa direita",  d:"M242 296 C284 240 356 212 442 230 C418 248 410 266 417 282 C390 286 378 298 380 312 C356 312 344 322 344 336 C320 332 306 340 302 354 C278 346 256 330 242 314 Z"},
+    {n:"Estrutura",    d:"M214 290 C214 278 266 278 266 290 L262 386 C262 397 218 397 218 386 Z"},
+    {n:"Barra de controle", d:"M148 364 H332 V378 H148 Z"},
+    {n:"Leme de cauda",d:"M240 397 L214 460 Q240 476 266 460 Z"},
+  ],
+  details:[
+    {d:"M236 300 L66 242 M236 306 L100 290 M236 314 L140 326 M238 322 L178 348",w:1.5},
+    {d:"M244 300 L414 242 M244 306 L380 290 M244 314 L340 326 M242 322 L302 348",w:1.5},
+    {d:"M236 292 C196 238 128 212 46 228 M244 292 C284 238 352 212 434 228",w:1.2},
+    {d:cir(240,286,8),w:1.6},
+    {d:cir(166,371,3)+" "+cir(314,371,3),w:1.2},
+    {d:"M222 390 L156 372 M258 390 L324 372",w:1.4},
+    {d:"M226 300 L226 384 M254 300 L254 384",w:1},
+    {d:"M60 90 Q80 74 104 84 Q120 70 142 82 Q160 76 168 92 M338 120 Q358 104 382 114 Q398 100 420 112",w:1.2},
+    {d:"M226 452 L254 452 M230 438 L250 438 M234 424 L246 424",w:1.2},
+    {d:"M40 520 Q120 500 200 516 Q300 534 440 512",w:1.3},
+    {d:"M70 540 L86 540 M110 548 L130 548 M360 544 L386 544",w:1},
+  ]
+},
+{
+  title:"Vaso de Flores Renascentista", sub:"natureza-morta com maiólica",
+  regions:[
+    {n:"Fundo",    d:`M0 0 H${W} V${H} H0 Z`},
+    {n:"Mesa",     d:"M0 478 H480 V580 H0 Z"},
+    {n:"Folhagem", d:"M204 298 C172 282 150 252 154 220 C186 232 206 264 212 296 Z M276 298 C308 282 330 252 326 220 C294 232 274 264 268 296 Z M240 286 C228 252 232 220 248 200 C262 226 256 262 246 288 Z"},
+    {n:"Flor do alto",     d:bumpy(240,105,36,8,1.5)},
+    {n:"Flor da esquerda", d:bumpy(150,160,36,8,1.5)},
+    {n:"Flor da direita",  d:bumpy(330,160,36,8,1.5)},
+    {n:"Flor baixa esquerda", d:bumpy(175,240,36,8,1.5)},
+    {n:"Flor baixa direita",  d:bumpy(305,240,36,8,1.5)},
+    {n:"Miolos das flores",   d:cir(240,105,12)+" "+cir(150,160,12)+" "+cir(330,160,12)+" "+cir(175,240,12)+" "+cir(305,240,12)},
+    {n:"Vaso",     d:"M196 348 C186 372 178 394 178 420 C178 468 206 490 240 490 C274 490 302 468 302 420 C302 394 294 372 284 348 C299 344 299 332 284 330 L196 330 C181 332 181 344 196 348 Z"},
+    {n:"Faixa decorada", d:"M181 412 C202 426 278 426 299 412 L299 438 C278 452 202 452 181 438 Z"},
+  ],
+  details:[
+    {d:"M240 330 C236 260 238 180 240 142 M236 330 C220 280 190 220 158 176 M244 330 C260 280 290 220 322 176 M238 330 C230 292 214 270 187 254 M242 330 C250 292 266 270 293 254",w:1.5},
+    {d:"M196 348 C220 358 260 358 284 348",w:1.4},
+    {d:"M192 380 C188 400 188 430 196 452",w:1.1},
+    {d:"M205 428 Q212 420 219 428 Q226 436 233 428 Q240 420 247 428 Q254 436 261 428 Q268 420 275 428",w:1.3},
+    {d:"M0 478 H480",w:1.6},
+    {d:"M160 250 L206 288 M320 250 L274 288",w:1},
+    {d:"M228 105 L252 105 M240 93 L240 117 M138 160 L162 160 M150 148 L150 172 M318 160 L342 160 M330 148 L330 172 M163 240 L187 240 M175 228 L175 252 M293 240 L317 240 M305 228 L305 252",w:1},
+    {d:"M60 528 L110 528 M330 540 L420 540",w:1},
+  ]
+}];
+
+/* compila os caminhos em Path2D */
+DRAWINGS.forEach(dw=>{
+  dw.regions.forEach(r=>r.path=new Path2D(r.d));
+  dw.details.forEach(t=>t.path=new Path2D(t.d));
+  dw.colors=new Array(dw.regions.length).fill(null);
+  dw.done=false;
+});
+
+/* ============================================================
+   RENDERIZAÇÃO
+   ============================================================ */
+const canvas=document.getElementById("paint");
+const ctx=canvas.getContext("2d");
+
+/* textura de papel pré-gerada */
+const tex=document.createElement("canvas");
+tex.width=tex.height=110;
+{
+  const tc=tex.getContext("2d");
+  const img=tc.createImageData(110,110);
+  for(let i=0;i<img.data.length;i+=4){
+    const v=170+Math.random()*85;
+    img.data[i]=v; img.data[i+1]=v*.92; img.data[i+2]=v*.74;
+    img.data[i+3]=22;
+  }
+  tc.putImageData(img,0,0);
+}
+
+function renderDrawing(c2,dw,opts={}){
+  const s=opts.scale||1;
+  c2.save();
+  c2.scale(s,s);
+  /* papel envelhecido */
+  const pg=c2.createLinearGradient(0,0,W,H);
+  pg.addColorStop(0,"#efe0bd"); pg.addColorStop(.5,"#e8d6ac"); pg.addColorStop(1,"#dcc691");
+  c2.fillStyle=pg; c2.fillRect(0,0,W,H);
+
+  /* regiões pintadas */
+  dw.regions.forEach((r,i)=>{
+    if(dw.colors[i]){ c2.fillStyle=dw.colors[i]; c2.fill(r.path); }
+  });
+
+  /* realce da região sob o pincel */
+  if(opts.hover!=null && opts.hoverColor){
+    c2.save();
+    c2.globalAlpha=.22;
+    c2.fillStyle=opts.hoverColor;
+    c2.fill(dw.regions[opts.hover].path);
+    c2.restore();
+  }
+
+  /* contornos em sanguínea */
+  c2.lineJoin="round"; c2.lineCap="round";
+  c2.strokeStyle="#96421c";
+  dw.regions.forEach(r=>{ c2.lineWidth=2.6; c2.stroke(r.path); });
+  c2.strokeStyle="rgba(150,66,28,.92)";
+  dw.details.forEach(t=>{ c2.lineWidth=t.w||1.6; c2.stroke(t.path); });
+
+  /* textura + vinheta */
+  c2.fillStyle=c2.createPattern(tex,"repeat");
+  c2.fillRect(0,0,W,H);
+  const vg=c2.createRadialGradient(W/2,H/2,H*.3,W/2,H/2,H*.75);
+  vg.addColorStop(0,"rgba(0,0,0,0)"); vg.addColorStop(1,"rgba(88,58,18,.16)");
+  c2.fillStyle=vg; c2.fillRect(0,0,W,H);
+  c2.restore();
+}
+
+/* ============================================================
+   ÁUDIO — Web Audio API
+   ============================================================ */
+const Sound={
+  ctx:null, master:null, noiseBuf:null,
+  musicOn:false, musicGain:null, musicTimer:null, lastSwish:0,
+  ensure(){
+    if(!this.ctx){
+      this.ctx=new (window.AudioContext||window.webkitAudioContext)();
+      this.master=this.ctx.createGain();
+      this.master.gain.value=.9;
+      this.master.connect(this.ctx.destination);
+      const len=Math.floor(this.ctx.sampleRate*.45);
+      this.noiseBuf=this.ctx.createBuffer(1,len,this.ctx.sampleRate);
+      const d=this.noiseBuf.getChannelData(0);
+      for(let i=0;i<len;i++) d[i]=Math.random()*2-1;
+      /* eco suave para dar "sala de ateliê" à música */
+      this.delay=this.ctx.createDelay(1);
+      this.delay.delayTime.value=.28;
+      const fb=this.ctx.createGain(); fb.gain.value=.25;
+      const wet=this.ctx.createGain(); wet.gain.value=.16;
+      this.delay.connect(fb); fb.connect(this.delay);
+      this.delay.connect(wet); wet.connect(this.master);
+      this.musicGain=this.ctx.createGain();
+      this.musicGain.gain.value=0;
+      this.musicGain.connect(this.master);
+      this.musicGain.connect(this.delay);
+    }
+    if(this.ctx.state==="suspended") this.ctx.resume();
+  },
+  /* pincelada molhada: ruído filtrado com varredura descendente */
+  swish(){
+    this.ensure();
+    const now=performance.now();
+    if(now-this.lastSwish<110) return;
+    this.lastSwish=now;
+    const t=this.ctx.currentTime;
+    const src=this.ctx.createBufferSource();
+    src.buffer=this.noiseBuf;
+    src.playbackRate.value=.75+Math.random()*.5;
+    const bp=this.ctx.createBiquadFilter();
+    bp.type="bandpass"; bp.Q.value=.85;
+    bp.frequency.setValueAtTime(1500+Math.random()*500,t);
+    bp.frequency.exponentialRampToValueAtTime(420,t+.3);
+    const g=this.ctx.createGain();
+    g.gain.setValueAtTime(0,t);
+    g.gain.linearRampToValueAtTime(.32,t+.025);
+    g.gain.exponentialRampToValueAtTime(.001,t+.32);
+    src.connect(bp); bp.connect(g); g.connect(this.master);
+    src.start(t); src.stop(t+.38);
+  },
+  /* corda dedilhada (alaúde sintético) */
+  pluck(midi,when,vel=.5,dur=1.4){
+    const f=440*Math.pow(2,(midi-69)/12);
+    const t=when;
+    const g=this.ctx.createGain();
+    g.gain.setValueAtTime(0,t);
+    g.gain.linearRampToValueAtTime(vel,t+.012);
+    g.gain.exponentialRampToValueAtTime(.0008,t+dur);
+    const lp=this.ctx.createBiquadFilter();
+    lp.type="lowpass";
+    lp.frequency.setValueAtTime(2400,t);
+    lp.frequency.exponentialRampToValueAtTime(650,t+dur*.7);
+    const o1=this.ctx.createOscillator(); o1.type="triangle"; o1.frequency.value=f;
+    const o2=this.ctx.createOscillator(); o2.type="sine";     o2.frequency.value=f*2.001;
+    const g2=this.ctx.createGain(); g2.gain.value=.25;
+    o1.connect(lp); o2.connect(g2); g2.connect(lp);
+    lp.connect(g); g.connect(this.musicGain);
+    o1.start(t); o2.start(t); o1.stop(t+dur+.1); o2.stop(t+dur+.1);
+  },
+  /* progressão em ré dórico, sabor "La Folia" */
+  scheduleLoop(t0){
+    const EIGHTH=.34;
+    const CHORDS=[
+      [50,[62,65,69]], [43,[58,62,67]], [48,[60,64,67]], [41,[57,60,65]],
+      [46,[58,62,65]], [43,[58,62,67]], [45,[61,64,69]], [50,[62,65,69]],
+    ];
+    let t=t0;
+    CHORDS.forEach(([bass,arp])=>{
+      this.pluck(bass,t,.34,2.4);
+      this.pluck(arp[0],t,.2,1.3);
+      this.pluck(arp[1],t+EIGHTH,.17,1.2);
+      this.pluck(arp[2],t+EIGHTH*2,.2,1.2);
+      this.pluck(arp[1],t+EIGHTH*3,.15,1.2);
+      t+=EIGHTH*4;
+    });
+    return t;
+  },
+  startMusic(){
+    this.ensure();
+    this.musicOn=true;
+    this.musicGain.gain.cancelScheduledValues(this.ctx.currentTime);
+    this.musicGain.gain.setTargetAtTime(.8,this.ctx.currentTime,.4);
+    const loop=()=>{
+      if(!this.musicOn) return;
+      const end=this.scheduleLoop(this.ctx.currentTime+.08);
+      this.musicTimer=setTimeout(loop,(end-this.ctx.currentTime-.5)*1000);
+    };
+    loop();
+  },
+  stopMusic(){
+    this.musicOn=false;
+    clearTimeout(this.musicTimer);
+    if(this.musicGain) this.musicGain.gain.setTargetAtTime(0,this.ctx.currentTime,.25);
+  },
+  /* floreio de conclusão */
+  fanfare(){
+    this.ensure();
+    const t=this.ctx.currentTime+.05;
+    const keep=this.musicGain.gain.value;
+    this.musicGain.gain.setValueAtTime(Math.max(keep,.9),t);
+    [62,65,69,74,77].forEach((m,i)=>this.pluck(m,t+i*.16,.4,1.8));
+    this.pluck(50,t,.4,2.6);
+    if(!this.musicOn) this.musicGain.gain.setTargetAtTime(0,t+2.4,.4);
+  }
+};
+
+/* ============================================================
+   ESTADO E INTERFACE
+   ============================================================ */
+let current=null;          // desenho aberto
+let selColor=PIGMENTS[1].color;
+let selName=PIGMENTS[1].name;
+let hoverIdx=null;
+let painting=false;
+
+const $=id=>document.getElementById(id);
+const galleryEl=$("gallery"), studioEl=$("studio");
+const frameEl=$("frame"), overlayEl=$("doneOverlay");
+
+/* ---------- paleta ---------- */
+{
+  const POS=[[118,52],[172,78],[208,124],[214,176],[190,224],[144,254],[118,148]];
+  const g=$("pigments");
+  PIGMENTS.forEach((p,i)=>{
+    const ns="http://www.w3.org/2000/svg";
+    const c=document.createElementNS(ns,"circle");
+    c.setAttribute("cx",POS[i][0]); c.setAttribute("cy",POS[i][1]); c.setAttribute("r",19);
+    c.setAttribute("fill",p.color); c.setAttribute("class","pigment");
+    c.setAttribute("role","option");
+    const sheen=document.createElementNS(ns,"ellipse");
+    sheen.setAttribute("cx",POS[i][0]-6); sheen.setAttribute("cy",POS[i][1]-7);
+    sheen.setAttribute("rx",7); sheen.setAttribute("ry",4.5);
+    sheen.setAttribute("fill","rgba(255,255,255,.4)");
+    sheen.setAttribute("pointer-events","none");
+    const title=document.createElementNS(ns,"title");
+    title.textContent=p.name;
+    c.appendChild(title);
+    c.addEventListener("click",()=>selectPigment(i,c));
+    g.appendChild(c); g.appendChild(sheen);
+    if(i===1) c.classList.add("sel");
+  });
+}
+function selectPigment(i,el){
+  Sound.ensure();
+  document.querySelectorAll(".pigment").forEach(x=>x.classList.remove("sel"));
+  el.classList.add("sel");
+  selColor=PIGMENTS[i].color; selName=PIGMENTS[i].name;
+  updatePigName();
+  Sound.pluck(74-i*2,Sound.ctx.currentTime,.25,.8);
+  if(!Sound.musicOn) { Sound.musicGain.gain.setValueAtTime(.7,Sound.ctx.currentTime); Sound.musicGain.gain.setTargetAtTime(0,Sound.ctx.currentTime+.6,.3); }
+}
+function updatePigName(){
+  $("pigName").innerHTML=`Pigmento: ${selName}<b>${PIGMENTS.find(p=>p.name===selName).sub}</b>`;
+}
+updatePigName();
+
+/* ---------- galeria ---------- */
+{
+  const cards=$("cards");
+  DRAWINGS.forEach((dw,i)=>{
+    const fig=document.createElement("figure");
+    fig.className="card";
+    fig.innerHTML=`<div class="frame small"><canvas width="173" height="209"></canvas></div>
+      <figcaption><h3>${dw.title}</h3><p>${dw.sub}</p><div class="hint">✦ clique para pintar ✦</div></figcaption>`;
+    fig.addEventListener("click",()=>openDrawing(i));
+    cards.appendChild(fig);
+    dw.thumb=fig.querySelector("canvas");
+    renderDrawing(dw.thumb.getContext("2d"),dw,{scale:173/W});
+  });
+}
+
+function openDrawing(i){
+  current=DRAWINGS[i];
+  galleryEl.style.display="none";
+  studioEl.classList.add("open");
+  $("artTitle").textContent=current.title;
+  overlayEl.classList.remove("show");
+  frameEl.classList.toggle("golden",current.done);
+  hoverIdx=null;
+  redraw();
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+
+function backToGallery(){
+  if(current) renderDrawing(current.thumb.getContext("2d"),current,{scale:173/W});
+  studioEl.classList.remove("open");
+  galleryEl.style.display="block";
+  current=null;
+}
+
+/* ---------- pintura ---------- */
+function redraw(){
+  renderDrawing(ctx,current,{hover:hoverIdx,hoverColor:selColor});
+  const total=current.regions.length;
+  const feitas=current.colors.filter(Boolean).length;
+  $("progress").textContent=`${feitas} de ${total} áreas pintadas`;
+}
+
+function canvasPoint(e){
+  const r=canvas.getBoundingClientRect();
+  const cx=(e.touches?e.touches[0].clientX:e.clientX);
+  const cy=(e.touches?e.touches[0].clientY:e.clientY);
+  return [(cx-r.left)*(canvas.width/r.width), (cy-r.top)*(canvas.height/r.height)];
+}
+function regionAt(x,y){
+  for(let i=current.regions.length-1;i>=0;i--){
+    if(ctx.isPointInPath(current.regions[i].path,x,y)) return i;
+  }
+  return null;
+}
+function paintAt(e){
+  const [x,y]=canvasPoint(e);
+  const i=regionAt(x,y);
+  if(i==null) return;
+  if(current.colors[i]!==selColor){
+    current.colors[i]=selColor;
+    Sound.swish();
+    redraw();
+    checkDone();
+  }
+}
+function checkDone(){
+  if(current.colors.every(Boolean) && !current.done){
+    current.done=true;
+    frameEl.classList.add("golden");
+    setTimeout(()=>{ overlayEl.classList.add("show"); Sound.fanfare(); },350);
+  }
+}
+
+canvas.addEventListener("pointerdown",e=>{
+  Sound.ensure();
+  painting=true;
+  canvas.setPointerCapture(e.pointerId);
+  paintAt(e);
+});
+canvas.addEventListener("pointermove",e=>{
+  if(!current) return;
+  if(painting){ paintAt(e); return; }
+  const [x,y]=canvasPoint(e);
+  const i=regionAt(x,y);
+  if(i!==hoverIdx){ hoverIdx=i; redraw(); }
+});
+canvas.addEventListener("pointerup",()=>painting=false);
+canvas.addEventListener("pointerleave",()=>{
+  painting=false;
+  if(hoverIdx!=null){ hoverIdx=null; if(current) redraw(); }
+});
+
+overlayEl.addEventListener("click",()=>overlayEl.classList.remove("show"));
+
+/* ---------- botões ---------- */
+$("btnBack").addEventListener("click",backToGallery);
+
+$("btnClear").addEventListener("click",()=>{
+  if(!current) return;
+  current.colors.fill(null);
+  current.done=false;
+  frameEl.classList.remove("golden");
+  overlayEl.classList.remove("show");
+  redraw();
+});
+
+$("btnSave").addEventListener("click",()=>{
+  if(!current) return;
+  const M=46, out=document.createElement("canvas");
+  out.width=W+M*2; out.height=H+M*2+40;
+  const o=out.getContext("2d");
+  const bg=o.createLinearGradient(0,0,out.width,out.height);
+  bg.addColorStop(0,"#e9dab2"); bg.addColorStop(1,"#cdb37e");
+  o.fillStyle=bg; o.fillRect(0,0,out.width,out.height);
+  o.strokeStyle="#a97e42"; o.lineWidth=6; o.strokeRect(M-14,M-14,W+28,H+28);
+  o.strokeStyle="#5c3a1b"; o.lineWidth=2; o.strokeRect(M-20,M-20,W+40,H+40);
+  o.save(); o.translate(M,M);
+  renderDrawing(o,current);
+  o.restore();
+  o.fillStyle="#5a3a1a";
+  o.font="italic 20px Georgia, serif";
+  o.textAlign="center";
+  o.fillText(current.title+" — O Ateliê de Da Vinci", out.width/2, H+M+42);
+  const a=document.createElement("a");
+  a.download=current.title.normalize("NFD").replace(/[̀-ͯ]/g,"")
+      .replace(/[^a-zA-Z0-9]+/g,"-").replace(/^-|-$/g,"").toLowerCase()+".png";
+  a.href=out.toDataURL("image/png");
+  a.click();
+});
+
+$("btnMusic").addEventListener("click",function(){
+  if(Sound.musicOn){
+    Sound.stopMusic();
+    this.textContent="♪ Música: desligada";
+    this.classList.remove("on");
+  }else{
+    Sound.startMusic();
+    this.textContent="♪ Música: tocando";
+    this.classList.add("on");
+  }
+});
+</script>
+</body>
+</html>
