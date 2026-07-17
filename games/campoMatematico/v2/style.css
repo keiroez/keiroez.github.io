@@ -1,0 +1,313 @@
+@font-face {
+    font-family: 'Chalk';
+    src: url('chalkpaint.ttf');
+    font-display: swap;
+    /* a fonte não tem glifos acentuados; limita ao ASCII para acentos caírem na fonte reserva */
+    unicode-range: U+0020-007E;
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+}
+
+:root {
+    --lousa: #23503c;
+    --lousa-escura: #1b3f2f;
+    --madeira: #6d3b1e;
+    --madeira-clara: #8a4f2a;
+    --giz: #f4f1e4;
+    --giz-apagado: rgba(244, 241, 228, 0.55);
+    --amarelo: #ffd95e;
+    --verde-ok: #7ddb8a;
+    --vermelho: #ff7b6b;
+}
+
+body {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 12px;
+    background: linear-gradient(160deg, #d9b98c, #c49a66);
+    font-family: 'Chalk', 'Comic Sans MS', cursive, sans-serif;
+    color: var(--giz);
+}
+
+#lousa {
+    width: min(560px, 100%);
+    background:
+        radial-gradient(ellipse at 30% 20%, rgba(255, 255, 255, 0.06), transparent 60%),
+        radial-gradient(ellipse at 70% 80%, rgba(0, 0, 0, 0.15), transparent 60%),
+        linear-gradient(150deg, var(--lousa), var(--lousa-escura));
+    border: 14px solid var(--madeira);
+    border-radius: 22px;
+    box-shadow:
+        inset 0 0 40px rgba(0, 0, 0, 0.35),
+        0 10px 30px rgba(60, 30, 0, 0.35);
+    outline: 3px solid var(--madeira-clara);
+    outline-offset: -10px;
+    padding: 14px 18px 22px;
+}
+
+/* ---------- Topo ---------- */
+#topo {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 6px;
+}
+
+#titulo {
+    font-size: clamp(1.4rem, 5vw, 2.1rem);
+    font-weight: normal;
+    letter-spacing: 2px;
+    text-shadow: 0 0 6px rgba(244, 241, 228, 0.35);
+}
+
+.btnIcone {
+    background: none;
+    border: 2px dashed transparent;
+    border-radius: 10px;
+    color: var(--giz);
+    font-family: inherit;
+    font-size: 1.5rem;
+    line-height: 1;
+    padding: 6px 10px;
+    cursor: pointer;
+}
+
+.btnIcone:hover {
+    border-color: var(--giz-apagado);
+}
+
+/* ---------- Telas ---------- */
+.tela {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    padding: 18px 0 8px;
+    min-height: 340px;
+    justify-content: center;
+}
+
+.tela.ativa {
+    display: flex;
+}
+
+.subtitulo {
+    font-size: clamp(1rem, 3.5vw, 1.3rem);
+    color: var(--giz-apagado);
+    text-align: center;
+    max-width: 40ch;
+}
+
+.btnMenu {
+    font-family: inherit;
+    font-size: clamp(1.2rem, 4.5vw, 1.6rem);
+    color: var(--giz);
+    background: rgba(255, 255, 255, 0.04);
+    border: 3px solid var(--giz-apagado);
+    border-radius: 14px 18px 15px 17px / 17px 14px 18px 15px; /* traço de giz irregular */
+    padding: 12px 30px;
+    min-width: 220px;
+    cursor: pointer;
+    transition: transform 0.12s, background 0.12s, border-color 0.12s;
+}
+
+.btnMenu:hover {
+    background: rgba(255, 255, 255, 0.1);
+    border-color: var(--amarelo);
+    color: var(--amarelo);
+    transform: scale(1.04);
+}
+
+.grade2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    width: 100%;
+    max-width: 440px;
+}
+
+.grade2 .btnMenu {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding: 14px 8px;
+}
+
+.opSimbolo {
+    font-size: 2rem;
+    color: var(--amarelo);
+}
+
+/* ---------- Jogo ---------- */
+#telaJogo {
+    gap: 10px;
+    justify-content: flex-start;
+}
+
+#placar {
+    display: flex;
+    justify-content: space-between;
+    width: 100%;
+    font-size: clamp(1rem, 3.5vw, 1.25rem);
+}
+
+#conta {
+    font-size: clamp(1.8rem, 7vw, 2.6rem);
+    color: var(--amarelo);
+    text-shadow: 0 0 10px rgba(255, 217, 94, 0.35);
+    min-height: 1.2em;
+    line-height: 1.2;
+}
+
+#tabuleiro {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 7px;
+    width: 100%;
+    max-width: 440px;
+}
+
+.casa {
+    aspect-ratio: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: clamp(0.95rem, 3.8vw, 1.5rem);
+    color: var(--giz);
+    background: rgba(255, 255, 255, 0.05);
+    border: 2px solid var(--giz-apagado);
+    border-radius: 9px 12px 10px 11px / 11px 9px 12px 10px;
+    user-select: none;
+    transition: transform 0.12s, background 0.15s, border-color 0.15s, opacity 0.3s;
+}
+
+.casa.vizinha {
+    border-color: var(--amarelo);
+    background: rgba(255, 217, 94, 0.12);
+    cursor: pointer;
+    animation: pulsar 1.6s ease-in-out infinite;
+}
+
+.casa.vizinha:hover {
+    transform: scale(1.08);
+    background: rgba(255, 217, 94, 0.28);
+}
+
+.casa.jogador {
+    background: var(--amarelo);
+    color: var(--lousa-escura);
+    border-color: var(--amarelo);
+    font-size: 1.6rem;
+}
+
+.casa.visitada {
+    background: rgba(125, 219, 138, 0.16);
+    border-color: rgba(125, 219, 138, 0.45);
+    color: var(--giz-apagado);
+}
+
+.casa.meta {
+    border-color: var(--verde-ok);
+    background: rgba(125, 219, 138, 0.12);
+    position: relative;
+}
+
+.casa.meta::after {
+    content: '🏁';
+    position: absolute;
+    top: -6px;
+    right: -4px;
+    font-size: 0.85rem;
+}
+
+.casa.erro {
+    animation: tremer 0.35s;
+    background: rgba(255, 123, 107, 0.4);
+    border-color: var(--vermelho);
+}
+
+@keyframes pulsar {
+    0%, 100% { box-shadow: 0 0 0 rgba(255, 217, 94, 0); }
+    50% { box-shadow: 0 0 12px rgba(255, 217, 94, 0.45); }
+}
+
+@keyframes tremer {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-5px); }
+    50% { transform: translateX(5px); }
+    75% { transform: translateX(-3px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .casa.vizinha { animation: none; }
+    .casa.erro { animation: none; }
+}
+
+/* ---------- Modal ---------- */
+#modalFundo {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.55);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    z-index: 10;
+}
+
+#modalFundo.oculto {
+    display: none;
+}
+
+#modal {
+    background: linear-gradient(150deg, var(--lousa), var(--lousa-escura));
+    border: 8px solid var(--madeira);
+    border-radius: 18px;
+    padding: 26px 30px;
+    max-width: 420px;
+    width: 100%;
+    text-align: center;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
+}
+
+#modalIcone {
+    font-size: 3rem;
+}
+
+#modalTitulo {
+    font-weight: normal;
+    font-size: 1.6rem;
+    margin: 8px 0;
+    color: var(--amarelo);
+}
+
+#modalTexto {
+    color: var(--giz);
+    font-size: 1.1rem;
+    line-height: 1.5;
+    white-space: pre-line;
+    margin-bottom: 18px;
+}
+
+#modalBotoes {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    flex-wrap: wrap;
+}
+
+#modalBotoes .btnMenu {
+    min-width: 0;
+    padding: 8px 22px;
+    font-size: 1.15rem;
+}

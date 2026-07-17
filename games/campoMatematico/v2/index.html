@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Campo Matemático</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <main id="lousa">
+        <header id="topo">
+            <button id="btnVoltar" class="btnIcone" title="Voltar" aria-label="Voltar">←</button>
+            <h1 id="titulo">Campo Matemático</h1>
+            <button id="btnSom" class="btnIcone" title="Som ligado/desligado" aria-label="Som">🔊</button>
+        </header>
+
+        <!-- Menu principal -->
+        <section id="telaMenu" class="tela ativa">
+            <p class="subtitulo">Resolva as contas e encontre o caminho até a bandeira!</p>
+            <button class="btnMenu" id="btnJogar">Jogar</button>
+            <button class="btnMenu" id="btnAjuda">Como jogar</button>
+        </section>
+
+        <!-- Escolha da operação -->
+        <section id="telaOperacao" class="tela">
+            <p class="subtitulo">Escolha a operação</p>
+            <div class="grade2">
+                <button class="btnMenu btnOp" data-op="+"><span class="opSimbolo">+</span>Somar</button>
+                <button class="btnMenu btnOp" data-op="-"><span class="opSimbolo">−</span>Subtrair</button>
+                <button class="btnMenu btnOp" data-op="x"><span class="opSimbolo">×</span>Multiplicar</button>
+                <button class="btnMenu btnOp" data-op="/"><span class="opSimbolo">÷</span>Dividir</button>
+            </div>
+        </section>
+
+        <!-- Escolha do nível -->
+        <section id="telaNivel" class="tela">
+            <p class="subtitulo">Escolha o nível</p>
+            <button class="btnMenu btnNivel" data-nivel="iniciante">Iniciante ✦</button>
+            <button class="btnMenu btnNivel" data-nivel="intermediario">Intermediário ✦✦✦</button>
+            <button class="btnMenu btnNivel" data-nivel="avancado">Avançado ✦✦✦✦✦</button>
+        </section>
+
+        <!-- Jogo -->
+        <section id="telaJogo" class="tela">
+            <div id="placar">
+                <span id="vidas" title="Vidas">❤️❤️❤️</span>
+                <span id="pontos" title="Pontos">0 pts</span>
+                <span id="tempo" title="Tempo">0:00</span>
+            </div>
+            <div id="conta" aria-live="polite">&nbsp;</div>
+            <div id="tabuleiro" role="grid"></div>
+        </section>
+    </main>
+
+    <!-- Modal -->
+    <div id="modalFundo" class="oculto">
+        <div id="modal" role="dialog" aria-modal="true">
+            <div id="modalIcone"></div>
+            <h2 id="modalTitulo"></h2>
+            <p id="modalTexto"></p>
+            <div id="modalBotoes"></div>
+        </div>
+    </div>
+
+    <script src="game.js"></script>
+</body>
+</html>
