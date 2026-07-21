@@ -20,10 +20,75 @@
     image-rendering: pixelated;
     image-rendering: crisp-edges;
   }
+
+  /* ===== Controles de toque (só em dispositivos de toque) ===== */
+  #touch { display: none; }
+  body.touch #touch { display: block; }
+  #touch .pad {
+    position: fixed; bottom: 0; z-index: 20;
+    display: flex; align-items: flex-end; gap: 16px;
+    padding: 16px clamp(12px, 3vw, 34px);
+    touch-action: none;
+  }
+  #touch .pad.left  { left: 0; }
+  #touch .pad.right { right: 0; }
+  #touch button {
+    width: clamp(58px, 15vw, 78px);
+    height: clamp(58px, 15vw, 78px);
+    border-radius: 50%;
+    border: 2px solid rgba(255,255,255,.55);
+    background: rgba(10,10,10,.4);
+    color: #fff; font-family: inherit;
+    font-size: clamp(22px, 6vw, 30px); font-weight: bold;
+    display: flex; align-items: center; justify-content: center;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none; touch-action: none;
+    box-shadow: 0 3px 10px rgba(0,0,0,.4);
+  }
+  #touch button.press { transform: scale(.92); }
+  #touch #tGas { background: rgba(60,200,90,.42); border-color: rgba(150,240,170,.7); }
+  #touch #tGas.press { background: rgba(80,230,110,.8); }
+  #touch #tBrake { background: rgba(220,60,50,.42); border-color: rgba(255,150,140,.7); }
+  #touch #tBrake.press { background: rgba(240,90,80,.8); }
+  #touch #tLeft.press, #touch #tRight.press { background: rgba(255,255,255,.42); }
+
+  /* ===== Dica: girar o aparelho ===== */
+  #rotate { display: none; }
+  @media (orientation: portrait) {
+    body.touch #rotate {
+      position: fixed; inset: 0; z-index: 60;
+      background: #000; color: #ffd23c;
+      display: flex; flex-direction: column; gap: 20px;
+      align-items: center; justify-content: center; text-align: center;
+      padding: 30px; font-family: 'Courier New', monospace;
+    }
+    body.touch #rotate .ico { font-size: 66px; animation: girar 2s ease-in-out infinite; }
+    body.touch #rotate .txt { font-size: 20px; line-height: 1.5; letter-spacing: 1px; }
+    body.touch #touch { display: none; }
+  }
+  @keyframes girar { 0%,100%{transform:rotate(-12deg)} 50%{transform:rotate(78deg)} }
 </style>
 </head>
 <body>
 <canvas id="game" width="960" height="540"></canvas>
+
+<!-- Controles de toque (mobile) -->
+<div id="touch">
+  <div class="pad left">
+    <button id="tLeft" aria-label="Virar à esquerda">◀</button>
+    <button id="tRight" aria-label="Virar à direita">▶</button>
+  </div>
+  <div class="pad right">
+    <button id="tBrake" aria-label="Frear / ré">▼</button>
+    <button id="tGas" aria-label="Acelerar">▲</button>
+  </div>
+</div>
+
+<!-- Aviso para girar o aparelho -->
+<div id="rotate">
+  <div class="ico">📱</div>
+  <div class="txt">Vire o celular na horizontal<br>para correr! 🏁</div>
+</div>
 
 <script>
 "use strict";
@@ -1093,6 +1158,40 @@ function frame(now) {
   render();
   requestAnimationFrame(frame);
 }
+
+/* =====================================================================
+   CONTROLES DE TOQUE — reusam as mesmas flags do teclado
+   ===================================================================== */
+(function setupTouch() {
+  if (!window.matchMedia || !matchMedia('(pointer: coarse)').matches) return;
+  document.body.classList.add('touch');
+
+  function bind(id, onDown, onUp) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const down = (e) => { e.preventDefault(); el.classList.add('press'); onDown(); };
+    const up   = (e) => { e.preventDefault(); el.classList.remove('press'); if (onUp) onUp(); };
+    el.addEventListener('touchstart', down, { passive: false });
+    el.addEventListener('touchend', up, { passive: false });
+    el.addEventListener('touchcancel', up, { passive: false });
+  }
+
+  bind('tLeft',  () => keys.left  = true, () => keys.left  = false);
+  bind('tRight', () => keys.right = true, () => keys.right = false);
+  bind('tGas',   () => keys.up    = true, () => keys.up    = false);
+  bind('tBrake', () => keys.down  = true, () => keys.down  = false);
+
+  // tocar na pista larga a corrida (equivale ao Enter no título/fim)
+  canvas.addEventListener('touchstart', (e) => {
+    e.preventDefault();
+    if (state === S.TITLE || state === S.FINISHED) {
+      SFX.init();
+      resetRace();
+      countdownT = 3.999;
+      state = S.COUNTDOWN;
+    }
+  }, { passive: false });
+})();
 
 /* ---- início ---- */
 buildTrack();

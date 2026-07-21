@@ -13,7 +13,7 @@
     display: flex; align-items: center; justify-content: center;
     color: #fff;
   }
-  #wrap { display: flex; flex-direction: column; gap: 8px; padding: 10px; }
+  #wrap { display: flex; flex-direction: column; gap: 8px; padding: 10px; max-width: 100vw; }
   /* ---------- HUD superior ---------- */
   #hud {
     display: flex; align-items: center; gap: 14px;
@@ -38,6 +38,7 @@
     border: 4px solid #6d4c41; border-radius: 12px;
     background: #7ec850; cursor: crosshair; display: block;
     box-shadow: 0 6px 16px rgba(0,0,0,.45);
+    max-width: 100%; height: auto; touch-action: manipulation;
   }
   /* ---------- Barra lateral ---------- */
   #sidebar {
@@ -101,6 +102,24 @@
     transition: transform .1s;
   }
   #panel button:hover { transform: scale(1.07); }
+
+  /* ===== Layout responsivo para celular / tablet ===== */
+  @media (max-width: 860px) {
+    #wrap { width: 100%; padding: 6px; }
+    #hud { flex-wrap: wrap; gap: 8px; padding: 8px 10px; }
+    #hud h1 { font-size: 17px; width: 100%; text-align: center; margin-right: 0; }
+    .stat { flex: 1 1 auto; min-width: 0; font-size: 16px; padding: 5px 8px; }
+    #main { flex-direction: column; align-items: center; }
+    canvas#game { width: 100%; max-width: 780px; }
+    #sidebar {
+      width: 100%; max-width: 780px;
+      flex-direction: row; flex-wrap: wrap; align-items: stretch; gap: 8px;
+    }
+    #sidebar h2 { width: 100%; }
+    #sidebar .card { flex: 1 1 150px; }
+    #hint { width: 100%; order: 10; }
+    #speedBtn, #waveBtn { flex: 1 1 150px; margin-top: 0; padding: 12px 8px; }
+  }
 </style>
 </head>
 <body>

@@ -157,6 +157,53 @@
   }
   button.btn:hover { transform: translateY(-2px); }
   button.btn:active { transform: translateY(3px); box-shadow: 0 2px 0 #b45f16; }
+
+  /* ===== Controles de toque (só em telas de toque, durante a luta) ===== */
+  #touch { display: none; }
+  body.touch.fighting #touch { display: block; }
+  #touch .pad {
+    position: fixed; bottom: 0; z-index: 20;
+    display: flex; align-items: flex-end; gap: 16px;
+    padding: 16px clamp(12px, 3vw, 34px);
+    touch-action: none;
+  }
+  #touch .pad.left  { left: 0; }
+  #touch .pad.right { right: 0; }
+  #touch button {
+    width: clamp(58px, 15vw, 78px);
+    height: clamp(58px, 15vw, 78px);
+    border-radius: 50%;
+    border: 2px solid rgba(255,255,255,.55);
+    background: rgba(20,16,40,.4);
+    color: #fff; font-family: inherit;
+    font-size: clamp(22px, 6vw, 30px); font-weight: bold;
+    display: flex; align-items: center; justify-content: center;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none; touch-action: none;
+    box-shadow: 0 3px 10px rgba(0,0,0,.4);
+  }
+  #touch button.press { transform: scale(.92); }
+  #touch #tBasic { background: rgba(255,90,44,.42); border-color: rgba(255,180,120,.7); }
+  #touch #tBasic.press { background: rgba(255,120,60,.8); }
+  #touch #tSpecial { background: rgba(124,214,255,.34); border-color: rgba(180,235,255,.7); }
+  #touch #tSpecial.press { background: rgba(124,214,255,.7); }
+  #touch #tJump.press, #touch #tLeft.press, #touch #tRight.press { background: rgba(255,255,255,.42); }
+
+  /* ===== Dica: girar o aparelho ===== */
+  #rotate { display: none; }
+  @media (orientation: portrait) {
+    body.touch #rotate {
+      position: fixed; inset: 0; z-index: 60;
+      background: #12101f; color: #cbc3ff;
+      display: flex; flex-direction: column; gap: 20px;
+      align-items: center; justify-content: center; text-align: center;
+      padding: 30px; font-family: 'Segoe UI', sans-serif;
+    }
+    body.touch #rotate .ico { font-size: 66px; animation: girar 2s ease-in-out infinite; }
+    body.touch #rotate .txt { font-size: 20px; line-height: 1.5; }
+    body.touch.fighting #touch { display: none; }
+  }
+  @keyframes girar { 0%,100%{transform:rotate(-12deg)} 50%{transform:rotate(78deg)} }
 </style>
 </head>
 <body>
@@ -195,6 +242,25 @@
       <button class="btn" id="btnAgain">Jogar Novamente</button>
     </div>
   </div>
+</div>
+
+<!-- Controles de toque (mobile) -->
+<div id="touch">
+  <div class="pad left">
+    <button id="tLeft" aria-label="Esquerda">◀</button>
+    <button id="tRight" aria-label="Direita">▶</button>
+  </div>
+  <div class="pad right">
+    <button id="tSpecial" aria-label="Ataque especial">✦</button>
+    <button id="tBasic" aria-label="Golpe físico">👊</button>
+    <button id="tJump" aria-label="Pular">⤒</button>
+  </div>
+</div>
+
+<!-- Aviso para girar o aparelho -->
+<div id="rotate">
+  <div class="ico">📱</div>
+  <div class="txt">Vire o celular na horizontal<br>para a batalha! ⚔️</div>
 </div>
 
 <script>
@@ -1257,12 +1323,14 @@ function startFight(playerKey) {
   state.introT = 1.4;
   state.endT = 0;
   state.screen = 'fight';
+  document.body.classList.add('fighting');
   menuEl.classList.add('hidden');
   endEl.classList.add('hidden');
 }
 
 function showEndScreen() {
   state.screen = 'end';
+  document.body.classList.remove('fighting');
   const won = state.winner === 'player';
   endTitle.textContent = won ? '🏆 Vitória!' : '💀 Derrota…';
   endTitle.className = won ? 'win' : 'lose';
@@ -1393,6 +1461,30 @@ document.getElementById('btnAgain').addEventListener('click', () => {
     p.lineWidth = 2.5;
     p.beginPath(); p.arc(38, -74, 6, 0.2, 1.4); p.stroke();
   });
+})();
+
+/* ============================================================
+   CONTROLES DE TOQUE — reusam as mesmas teclas/ações do teclado
+   ============================================================ */
+(function setupTouch() {
+  if (!window.matchMedia || !matchMedia('(pointer: coarse)').matches) return;
+  document.body.classList.add('touch');
+
+  function bind(id, onDown, onUp) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const down = (e) => { e.preventDefault(); el.classList.add('press'); onDown(); };
+    const up   = (e) => { e.preventDefault(); el.classList.remove('press'); if (onUp) onUp(); };
+    el.addEventListener('touchstart', down, { passive: false });
+    el.addEventListener('touchend', up, { passive: false });
+    el.addEventListener('touchcancel', up, { passive: false });
+  }
+
+  bind('tLeft',  () => keys['ArrowLeft']  = true, () => keys['ArrowLeft']  = false);
+  bind('tRight', () => keys['ArrowRight'] = true, () => keys['ArrowRight'] = false);
+  bind('tJump',  () => keys['ArrowUp']    = true, () => keys['ArrowUp']    = false);
+  bind('tBasic',   () => tryBasic(state.player));
+  bind('tSpecial', () => trySpecial(state.player));
 })();
 </script>
 </body>
