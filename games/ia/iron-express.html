@@ -1,0 +1,1008 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Iron Express 🚂 — Tycoon Ferroviário</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='0.9em' font-size='90'>🚂</text></svg>">
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body {
+    width:100%; height:100%; overflow:hidden;
+    font-family:'Segoe UI', 'Trebuchet MS', system-ui, sans-serif;
+    background:#0e1626; color:#eef3ff; user-select:none;
+  }
+  #game { position:fixed; inset:0; display:block; cursor:crosshair; }
+
+  /* ---------- Barra superior ---------- */
+  #topbar {
+    position:fixed; top:0; left:0; right:0; height:58px; z-index:20;
+    display:flex; align-items:center; gap:10px; padding:0 14px;
+    background:linear-gradient(180deg, rgba(18,28,48,.96), rgba(18,28,48,.82));
+    backdrop-filter:blur(6px);
+    box-shadow:0 4px 18px rgba(0,0,0,.4);
+    border-bottom:1px solid rgba(120,160,255,.15);
+  }
+  .brand { font-size:20px; font-weight:800; letter-spacing:.5px;
+    background:linear-gradient(90deg,#ffd23c,#ff8a3c,#7cd6ff);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+    margin-right:6px; white-space:nowrap; }
+  .stat {
+    display:flex; align-items:center; gap:7px;
+    background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.09);
+    border-radius:12px; padding:7px 13px; font-weight:700; font-size:15px;
+    white-space:nowrap;
+  }
+  .stat .ico { font-size:17px; }
+  .stat.money { color:#ffe14d; }
+  #xpwrap { position:relative; min-width:170px; }
+  #xpbar { position:absolute; left:0; bottom:-1px; height:3px; border-radius:3px;
+    background:linear-gradient(90deg,#7cd6ff,#4d8dff); transition:width .3s; }
+  .spacer { flex:1; }
+  button.top {
+    font-family:inherit; font-weight:700; font-size:14px; cursor:pointer;
+    border:none; border-radius:12px; padding:9px 16px; color:#20140a;
+    background:linear-gradient(180deg,#ffd23c,#ff9a3c);
+    box-shadow:0 3px 0 #b45f16; transition:transform .08s;
+  }
+  button.top:active { transform:translateY(2px); box-shadow:0 1px 0 #b45f16; }
+  button.top.ghost { background:rgba(255,255,255,.08); color:#dce6ff;
+    box-shadow:0 3px 0 rgba(0,0,0,.3); border:1px solid rgba(255,255,255,.12); }
+
+  /* ---------- Painel lateral ---------- */
+  #side {
+    position:fixed; top:58px; right:0; bottom:0; width:290px; z-index:15;
+    background:linear-gradient(180deg, rgba(16,24,42,.96), rgba(13,20,36,.96));
+    border-left:1px solid rgba(120,160,255,.15);
+    box-shadow:-6px 0 22px rgba(0,0,0,.35);
+    padding:14px; overflow-y:auto;
+    display:flex; flex-direction:column; gap:12px;
+  }
+  #side::-webkit-scrollbar { width:8px; }
+  #side::-webkit-scrollbar-thumb { background:rgba(120,160,255,.25); border-radius:8px; }
+  .panel {
+    background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.08);
+    border-radius:14px; padding:12px;
+  }
+  .panel h3 { font-size:13px; text-transform:uppercase; letter-spacing:1px;
+    color:#8fb2ff; margin-bottom:9px; display:flex; align-items:center; gap:6px; }
+  .tool {
+    width:100%; display:flex; align-items:center; gap:10px; text-align:left;
+    font-family:inherit; font-size:14px; font-weight:600; color:#eaf1ff; cursor:pointer;
+    background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.09);
+    border-radius:12px; padding:11px 12px; margin-bottom:8px; transition:.12s;
+  }
+  .tool:last-child { margin-bottom:0; }
+  .tool:hover:not(:disabled) { background:rgba(124,214,255,.14); border-color:rgba(124,214,255,.4); }
+  .tool.active { background:linear-gradient(180deg,#2a6df0,#1f52c0); border-color:#5b9bff;
+    box-shadow:0 0 0 2px rgba(91,155,255,.35) inset; }
+  .tool .em { font-size:20px; width:24px; text-align:center; }
+  .tool .lbl { flex:1; line-height:1.2; }
+  .tool .cost { font-size:12px; color:#ffe14d; font-weight:700; }
+  .tool:disabled { opacity:.42; cursor:not-allowed; }
+  .tool .lock { font-size:11px; color:#ff8f8f; font-weight:700; }
+
+  .hint { font-size:12px; color:#9fb0cf; line-height:1.5; }
+  .sel-empty { font-size:13px; color:#8595b5; text-align:center; padding:8px 4px; line-height:1.5; }
+
+  .row { display:flex; align-items:center; gap:8px; margin-bottom:8px; }
+  .mini {
+    font-family:inherit; font-weight:700; font-size:12.5px; cursor:pointer; color:#eaf1ff;
+    background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.12);
+    border-radius:9px; padding:7px 8px; flex:1 1 0; min-width:0; transition:.12s;
+    text-align:center; line-height:1.25;
+  }
+  .mini:hover:not(:disabled){ background:rgba(124,214,255,.16); border-color:rgba(124,214,255,.4); }
+  .mini:disabled{ opacity:.4; cursor:not-allowed; }
+  .mini.buy { background:linear-gradient(180deg,#31b46a,#1f8a4e); border-color:#3fd07f; }
+  .mini.buy:hover:not(:disabled){ filter:brightness(1.1); background:linear-gradient(180deg,#31b46a,#1f8a4e); }
+
+  .trainCard { background:rgba(255,255,255,.045); border:1px solid rgba(255,255,255,.09);
+    border-radius:11px; padding:9px; margin-top:8px; }
+  .trainCard .tt { font-size:12.5px; font-weight:700; margin-bottom:7px; display:flex; justify-content:space-between; }
+  .badge { font-size:11px; background:rgba(124,214,255,.16); color:#bfe4ff;
+    border-radius:20px; padding:2px 8px; font-weight:700; }
+
+  .tier { display:flex; gap:8px; align-items:flex-start; padding:7px 0; border-top:1px solid rgba(255,255,255,.06); }
+  .tier:first-of-type{ border-top:none; }
+  .tier .dot { width:22px; height:22px; border-radius:50%; flex-shrink:0; font-size:12px;
+    display:flex; align-items:center; justify-content:center; font-weight:800; }
+  .tier.done .dot { background:#31b46a; color:#04240f; }
+  .tier.now .dot { background:#ffd23c; color:#3a2600; box-shadow:0 0 0 3px rgba(255,210,60,.25); }
+  .tier.locked .dot { background:rgba(255,255,255,.12); color:#8595b5; }
+  .tier .ti { font-size:12px; line-height:1.45; }
+  .tier .ti b { color:#eaf1ff; }
+  .tier.locked .ti { color:#8595b5; }
+
+  /* ---------- Toast / mensagens ---------- */
+  #toast { position:fixed; top:70px; left:50%; transform:translateX(-50%) translateY(-14px);
+    z-index:30; background:rgba(20,30,54,.96); border:1px solid rgba(124,214,255,.35);
+    color:#eaf1ff; padding:11px 20px; border-radius:14px; font-weight:700; font-size:14px;
+    box-shadow:0 8px 26px rgba(0,0,0,.5); opacity:0; pointer-events:none; transition:.3s; }
+  #toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+
+  /* ---------- Modal de ajuda / início ---------- */
+  #modal { position:fixed; inset:0; z-index:40; display:flex; align-items:center; justify-content:center;
+    background:radial-gradient(ellipse at 50% 30%, rgba(30,44,80,.75), rgba(6,10,20,.9)); padding:20px; }
+  #modal.hidden { display:none; }
+  .card {
+    max-width:520px; background:linear-gradient(180deg,#18243f,#111a30);
+    border:1px solid rgba(124,214,255,.25); border-radius:22px; padding:26px 28px;
+    box-shadow:0 20px 60px rgba(0,0,0,.6); text-align:center;
+  }
+  .card h1 { font-size:32px; letter-spacing:1px; margin-bottom:6px;
+    background:linear-gradient(90deg,#ffd23c,#ff8a3c,#7cd6ff);
+    -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .card .sub { color:#a9bce0; font-size:14px; margin-bottom:16px; }
+  .card ul { text-align:left; font-size:13.5px; line-height:1.85; color:#cdd8f0;
+    margin:0 auto 18px; max-width:400px; list-style:none; }
+  .card ul li b { color:#ffe14d; }
+  .card .go {
+    font-family:inherit; font-weight:800; font-size:18px; cursor:pointer; color:#20140a;
+    border:none; border-radius:40px; padding:13px 40px;
+    background:linear-gradient(180deg,#ffd23c,#ff9a3c); box-shadow:0 5px 0 #b45f16;
+    transition:transform .08s;
+  }
+  .card .go:active { transform:translateY(3px); box-shadow:0 2px 0 #b45f16; }
+
+  #hintbar { position:fixed; left:14px; bottom:14px; z-index:15; max-width:min(52vw,520px);
+    background:rgba(16,24,42,.82); border:1px solid rgba(255,255,255,.1); border-radius:12px;
+    padding:9px 14px; font-size:12.5px; color:#b9c8e8; line-height:1.4; pointer-events:none;
+    backdrop-filter:blur(4px); }
+  #hintbar b { color:#ffe14d; }
+
+  @media (max-width:720px){
+    #side { width:150px; padding:8px; }
+    .brand { font-size:15px; }
+    .stat { padding:6px 8px; font-size:12.5px; }
+    #hintbar { display:none; }
+  }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<div id="topbar">
+  <span class="brand">🚂 IRON EXPRESS</span>
+  <div class="stat money"><span class="ico">💰</span><span id="moneyTxt">500</span></div>
+  <div class="stat" id="xpwrap"><span class="ico">⭐</span><span>Nível <b id="lvlTxt">1</b></span><span id="xpTxt" style="opacity:.7;font-size:12px">0/120 XP</span><div id="xpbar" style="width:0"></div></div>
+  <div class="stat"><span class="ico">🚆</span><span id="trainsTxt">0</span></div>
+  <div class="spacer"></div>
+  <button class="top ghost" id="helpBtn">❔ Ajuda</button>
+  <button class="top" id="newBtn">🎲 Novo Cenário</button>
+</div>
+
+<div id="side">
+  <div class="panel">
+    <h3>🛠️ Construção</h3>
+    <button class="tool" id="toolBuild"><span class="em">🛤️</span><span class="lbl">Construir Trilho</span><span class="cost">arraste</span></button>
+    <button class="tool" id="toolSelect"><span class="em">👆</span><span class="lbl">Selecionar / Inspecionar</span></button>
+    <div class="hint" id="buildHint">Selecione <b>Construir Trilho</b>, então <b>arraste de uma estação até outra</b>. Custo conforme a distância.</div>
+  </div>
+
+  <div class="panel" id="selPanel">
+    <h3>📋 Seleção</h3>
+    <div id="selBody"><div class="sel-empty">Clique numa <b>ferrovia</b> para comprar trens e vagões, ou num <b>trem</b> para melhorá-lo.</div></div>
+  </div>
+
+  <div class="panel">
+    <h3>🔬 Tecnologia</h3>
+    <div id="techBody"></div>
+  </div>
+
+  <div class="panel">
+    <h3>🎮 Câmera</h3>
+    <div class="hint">🖱️ <b>Roda</b> = zoom &nbsp;·&nbsp; <b>Botão direito</b> = mover mapa<br>Atalhos: <b>B</b> trilho · <b>Espaço</b> pausa</div>
+  </div>
+</div>
+
+<div id="hintbar" id="hintbar">Dica: conecte <b>Cidades</b> a <b>Cidades</b> (passageiros) e <b>Indústrias/Fazendas</b> a <b>Cidades/Portos</b> (cargas). Depois compre trens na ferrovia!</div>
+
+<div id="toast"></div>
+
+<div id="modal">
+  <div class="card">
+    <h1>🚂 Iron Express</h1>
+    <div class="sub">Construa seu império ferroviário e conecte a nação sobre trilhos!</div>
+    <ul>
+      <li>🛤️ <b>Construir Trilho:</b> arraste de uma estação até outra.</li>
+      <li>🚆 <b>Trens:</b> clique numa ferrovia para comprar trens e acoplar vagões.</li>
+      <li>🏙️ <b>Cidades</b> geram passageiros · <b>Indústrias/Fazendas</b> geram cargas · <b>Portos</b> aceitam tudo.</li>
+      <li>💰 Entregas rendem <b>Moedas</b> e <b>XP</b>. Suba de nível e desbloqueie pontes, cargas pesadas e locomotivas elétricas!</li>
+      <li>⚠️ Cuidado com <b>congestionamentos</b> nas estações movimentadas.</li>
+      <li>🖱️ <b>Roda</b> = zoom · <b>Botão direito</b> = mover o mapa.</li>
+    </ul>
+    <button class="go" id="startBtn">Começar a construir!</button>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ==========================================================================
+   IRON EXPRESS — Tycoon ferroviário 2D em arquivo único
+   Canvas 2D procedural + Web Audio API
+   ========================================================================== */
+
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+let W = 0, H = 0, DPR = 1;
+function resize() {
+  DPR = Math.min(2, window.devicePixelRatio || 1);
+  W = window.innerWidth; H = window.innerHeight;
+  canvas.width = W * DPR; canvas.height = H * DPR;
+  canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
+}
+window.addEventListener('resize', resize);
+resize();
+
+/* ---------------- RNG determinístico por cenário ---------------- */
+function mulberry(seed){ return function(){ seed|=0; seed=(seed+0x6D2B79F5)|0;
+  let t=Math.imul(seed^(seed>>>15),1|seed); t=(t+Math.imul(t^(t>>>7),61|t))^t;
+  return ((t^(t>>>14))>>>0)/4294967296; }; }
+let RNG = mulberry(1);
+const rnd  = (a=1,b)=> b===undefined ? RNG()*a : a + RNG()*(b-a);
+const rndi = (a,b)=> Math.floor(rnd(a,b+1));
+const pick = arr => arr[Math.floor(RNG()*arr.length)];
+
+/* ---------------- Utilidades ---------------- */
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+const lerp=(a,b,t)=>a+(b-a)*t;
+function segCircle(p1,p2,c){ // menor distância do segmento ao centro c
+  const dx=p2.x-p1.x, dy=p2.y-p1.y; const l2=dx*dx+dy*dy||1;
+  let t=((c.x-p1.x)*dx+(c.y-p1.y)*dy)/l2; t=clamp(t,0,1);
+  const x=p1.x+t*dx, y=p1.y+t*dy; return Math.hypot(c.x-x,c.y-y);
+}
+
+/* ==========================================================================
+   ÁUDIO — Web Audio API (efeitos gerados por código)
+   ========================================================================== */
+const Audio = {
+  ctx:null, master:null, muted:false,
+  init(){ if(this.ctx) { this.ctx.resume&&this.ctx.resume(); return; }
+    const AC=window.AudioContext||window.webkitAudioContext; if(!AC) return;
+    this.ctx=new AC(); this.master=this.ctx.createGain(); this.master.gain.value=.5;
+    this.master.connect(this.ctx.destination); },
+  tone(f,dur,type,vol,when,slide){ if(!this.ctx||this.muted) return;
+    const t=when||this.ctx.currentTime; const o=this.ctx.createOscillator(); o.type=type||'square';
+    o.frequency.setValueAtTime(f,t); if(slide) o.frequency.exponentialRampToValueAtTime(slide,t+dur);
+    const g=this.ctx.createGain(); g.gain.setValueAtTime(0.0001,t);
+    g.gain.exponentialRampToValueAtTime(vol||.2,t+0.01); g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+    o.connect(g); g.connect(this.master); o.start(t); o.stop(t+dur+0.02); },
+  noise(dur,vol,freq,type,when){ if(!this.ctx||this.muted) return;
+    const t=when||this.ctx.currentTime; const b=this.ctx.createBuffer(1,Math.max(1,this.ctx.sampleRate*dur),this.ctx.sampleRate);
+    const d=b.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=(Math.random()*2-1)*(1-i/d.length);
+    const s=this.ctx.createBufferSource(); s.buffer=b; const f=this.ctx.createBiquadFilter();
+    f.type=type||'lowpass'; f.frequency.value=freq||1200; const g=this.ctx.createGain(); g.gain.value=vol||.15;
+    s.connect(f); f.connect(g); g.connect(this.master); s.start(t); },
+  click(){ this.tone(520,0.05,'square',0.12,0,760); },
+  snap(){ this.tone(300,0.05,'square',0.14); this.noise(0.05,0.1,2200,'highpass'); },
+  whistle(){ if(!this.ctx) return; const t=this.ctx.currentTime;
+    this.tone(392,0.28,'sawtooth',0.14,t,523); this.tone(523,0.34,'sawtooth',0.13,t+0.16,660);
+    this.noise(0.5,0.05,700,'bandpass',t); },
+  coins(n){ if(!this.ctx) return; const t=this.ctx.currentTime; const N=clamp(n||3,2,6);
+    for(let i=0;i<N;i++){ this.tone(880+i*140+Math.random()*80,0.08,'square',0.12,t+i*0.05); } },
+  levelup(){ if(!this.ctx) return; const t=this.ctx.currentTime;
+    [523,659,784,1047,1319].forEach((f,i)=>this.tone(f,0.24,'triangle',0.18,t+i*0.1)); },
+  error(){ this.tone(200,0.18,'sawtooth',0.16,0,120); }
+};
+
+/* ==========================================================================
+   DADOS DO JOGO
+   ========================================================================== */
+const RES = {
+  passageiros:{ nome:'Passageiros', ico:'🧑', cor:'#7cd6ff', val:3, carga:false },
+  alimentos:  { nome:'Alimentos',   ico:'🌾', cor:'#ffd23c', val:4, carga:true },
+  madeira:    { nome:'Madeira',     ico:'🪵', cor:'#c98b4e', val:5, carga:true },
+  minerio:    { nome:'Minério',     ico:'⛏️', cor:'#b0b8c8', val:6, carga:true },
+  bens:       { nome:'Bens',        ico:'📦', cor:'#ff8a3c', val:8, carga:true },
+};
+const STYPE = {
+  cidade:   { nome:'Cidade',    cor:'#3d7fff', aceita:['passageiros','alimentos','madeira','minerio','bens'], produz:'passageiros', cap:24, taxa:1.6 },
+  fazenda:  { nome:'Fazenda',   cor:'#4caf50', aceita:['bens','passageiros'],          produz:'alimentos', cap:30, taxa:1.9 },
+  industria:{ nome:'Indústria', cor:'#ff7043', aceita:['passageiros'],                 produz:null,        cap:30, taxa:2.1 },
+  porto:    { nome:'Porto',     cor:'#26c6da', aceita:['passageiros','alimentos','madeira','minerio','bens'], produz:null, cap:0, taxa:0 },
+};
+const CITY_NAMES=['Aurora','Bela Vista','Monte Claro','Rio Verde','São Lucas','Vila Real','Nova Ponte','Campo Belo','Serra Azul','Boa Sorte','Lagoa Dourada','Alto Prado'];
+const FARM_NAMES=['Fazenda Sol','Sítio Boa Terra','Chácara Verde','Recanto Feliz','Vale do Trigo'];
+const IND_NAMES=['Metalúrgica','Serraria Norte','Fábrica Central','Mineração Ouro','Usina Ferro','Madeireira Sul'];
+const PORT_NAMES=['Porto Sul','Doca Leste','Enseada Grande','Cais do Oeste'];
+
+const MAP_W = 2800, MAP_H = 2000;
+
+// custos
+const COST = {
+  trackPx: 0.05, mountainMul: 2.4, bridgeMul: 3.2,
+  train: 150, wagonPass: 80, wagonCargo: 90, wagonHeavy: 150,
+  locoUp: [0, 220, 460], signals: 260
+};
+const LOCO = [ {nome:'Vapor', vel:58, em:'🚂'}, {nome:'Diesel', vel:82, em:'🚄'}, {nome:'Elétrica', vel:120, em:'⚡'} ];
+const PASS_CAP=8, CARGO_CAP=6, HEAVY_CAP=12;
+const XP_NEED=[0,120,400,99999]; // xp acumulado necessário p/ nível 2,3
+
+/* ==========================================================================
+   ESTADO
+   ========================================================================== */
+let stations=[], obstacles=[], edges=[], trains=[];
+let money=500, xp=0, level=1;
+let cam={x:MAP_W/2,y:MAP_H/2,zoom:.55};
+let tool='select';      // 'build' | 'select'
+let selected=null;      // {kind:'edge',edge} | {kind:'train',train}
+let paused=false;
+let trainSeq=1;
+const particles=[]; const floaters=[];
+
+/* ---------------- Geração procedural do cenário ---------------- */
+function genScenario(seed){
+  RNG = mulberry(seed>>>0);
+  stations=[]; obstacles=[]; edges=[]; trains=[]; particles.length=0; floaters.length=0;
+  money=500; xp=0; level=1; selected=null; trainSeq=1;
+
+  const M=200; // margem
+  // --- obstáculos: lagos e montanhas como aglomerados de círculos ---
+  const nLakes=rndi(2,3), nMts=rndi(2,4);
+  for(let i=0;i<nLakes;i++){ blob(rnd(M,MAP_W-M), rnd(M,MAP_H-M), 'lake', rndi(4,6), 55, 110); }
+  for(let i=0;i<nMts;i++){ blob(rnd(M,MAP_W-M), rnd(M,MAP_H-M), 'mountain', rndi(4,7), 45, 95); }
+
+  function blob(cx,cy,type,n,rmin,rmax){
+    for(let k=0;k<n;k++){
+      const ang=rnd(Math.PI*2), rr=rnd(0,120);
+      obstacles.push({ x:cx+Math.cos(ang)*rr, y:cy+Math.sin(ang)*rr, r:rnd(rmin,rmax), type });
+    }
+  }
+
+  // --- estações ---
+  const plan=[]; // tipos garantidos + extras
+  plan.push('cidade','cidade','cidade','industria','fazenda','porto');
+  const extra=rndi(3,5);
+  for(let i=0;i<extra;i++) plan.push(pick(['cidade','cidade','industria','fazenda','porto']));
+  // nomes disponíveis
+  const pools={cidade:[...CITY_NAMES],fazenda:[...FARM_NAMES],industria:[...IND_NAMES],porto:[...PORT_NAMES]};
+  let id=0;
+  for(const type of plan){
+    let p=null, tries=0;
+    while(tries++<300){
+      const c={x:rnd(M,MAP_W-M), y:rnd(M,MAP_H-M)};
+      if(obstacles.some(o=>dist(c,o)<o.r+42)) continue;
+      if(stations.some(s=>dist(c,s)<260)) continue;
+      p=c; break;
+    }
+    if(!p) continue;
+    const pool=pools[type]; const nm = pool.length? pool.splice(rndi(0,pool.length-1),1)[0] : STYPE[type].nome;
+    const st={ id:id++, x:p.x, y:p.y, type, name:nm, stock:0, prodT:rnd(0,2),
+               produce:STYPE[type].produz, occupant:null, pulse:0 };
+    if(type==='industria') st.produce = pick(['madeira','minerio','bens']);
+    stations.push(st);
+  }
+  fitCamera();
+  updateHUD(); renderPanel(); renderTech();
+}
+
+function fitCamera(){
+  if(!stations.length) return;
+  let minx=1e9,miny=1e9,maxx=-1e9,maxy=-1e9;
+  for(const s of stations){ minx=Math.min(minx,s.x);miny=Math.min(miny,s.y);maxx=Math.max(maxx,s.x);maxy=Math.max(maxy,s.y); }
+  const pad=260; const bw=(maxx-minx)+pad*2, bh=(maxy-miny)+pad*2;
+  cam.x=(minx+maxx)/2; cam.y=(miny+maxy)/2;
+  cam.zoom=clamp(Math.min((W-300)/bw, H/bh), .28, 1);
+}
+
+/* ==========================================================================
+   TRANSFORMAÇÕES DE CÂMERA
+   ========================================================================== */
+function toScreen(wx,wy){ return { x:(wx-cam.x)*cam.zoom + W/2, y:(wy-cam.y)*cam.zoom + H/2 }; }
+function toWorld(sx,sy){ return { x:(sx-W/2)/cam.zoom + cam.x, y:(sy-H/2)/cam.zoom + cam.y }; }
+
+/* ==========================================================================
+   FERROVIAS
+   ========================================================================== */
+function edgeExists(a,b){ return edges.some(e=>(e.a===a&&e.b===b)||(e.a===b&&e.b===a)); }
+function crossInfo(a,b){
+  let lake=false, mountain=false;
+  for(const o of obstacles){
+    if(segCircle(a,b,o) < o.r-6){ if(o.type==='lake') lake=true; else mountain=true; }
+  }
+  return {lake,mountain};
+}
+function trackCost(a,b){
+  const d=dist(a,b); const ci=crossInfo(a,b);
+  let mul=1; if(ci.mountain) mul*=COST.mountainMul; if(ci.lake) mul*=COST.bridgeMul;
+  return { cost:Math.round(d*COST.trackPx*mul), ci, d };
+}
+function buildTrack(a,b){
+  if(a===b) return false;
+  if(edgeExists(a,b)){ toast('Essas estações já estão conectadas.'); Audio.error(); return false; }
+  const info=trackCost(a,b);
+  if(info.ci.lake && level<2){ toast('🔒 Precisa de Nível 2 (Pontes) para cruzar lagos.'); Audio.error(); return false; }
+  if(money<info.cost){ toast('💰 Dinheiro insuficiente ('+info.cost+').'); Audio.error(); return false; }
+  money-=info.cost;
+  const e={ a,b, length:dist(a,b), trains:[], signals:false,
+            bridge:info.ci.lake, tunnel:info.ci.mountain, cong:0 };
+  edges.push(e);
+  Audio.snap();
+  for(let i=0;i<6;i++){ const t=i/5; particles.push({x:lerp(a.x,b.x,t),y:lerp(a.y,b.y,t),vx:0,vy:0,life:.4,max:.4,r:6,c:'#ffe14d'}); }
+  selectEdge(e);
+  updateHUD();
+  return true;
+}
+
+/* ==========================================================================
+   TRENS
+   ========================================================================== */
+function newTrain(edge){
+  if(money<COST.train){ toast('💰 Dinheiro insuficiente para um trem.'); Audio.error(); return; }
+  money-=COST.train;
+  const tr={ id:trainSeq++, edge, t:0, dir:1, loco:0, wagPass:1, wagCargo:1, heavy:0,
+             load:{}, state:'moving', dwellT:0, smoke:0 };
+  trains.push(tr); edge.trains.push(tr);
+  Audio.whistle();
+  selectTrain(tr);
+  updateHUD();
+}
+function passCap(tr){ return tr.wagPass*PASS_CAP; }
+function cargoCap(tr){ return tr.wagCargo*CARGO_CAP + tr.heavy*HEAVY_CAP; }
+function loadUsed(tr){ let p=0,c=0; for(const k in tr.load){ if(k==='passageiros') p+=tr.load[k]; else c+=tr.load[k]; } return {p,c}; }
+function trainSpeed(tr){ return LOCO[tr.loco].vel; }
+
+function trainNode(tr, end){ return end==='b'? tr.edge.b : tr.edge.a; }
+
+function arriveTrain(tr, node){
+  node.occupant=tr; node.pulse=1;
+  // descarrega o que a estação aceita
+  let earned=0, xpGain=0;
+  const accepts=STYPE[node.type].aceita;
+  for(const k in tr.load){
+    if(accepts.includes(k)){
+      const amt=tr.load[k]; const d=tr.edge.length;
+      const gain=Math.round(amt*RES[k].val*(1+d/900));
+      earned+=gain; xpGain+=amt; delete tr.load[k];
+    }
+  }
+  if(earned>0){
+    money+=earned; addXP(xpGain);
+    floaters.push({x:node.x,y:node.y-46,vy:-26,life:1.3,max:1.3,txt:'+'+earned,c:'#ffe14d'});
+    for(let i=0;i<8;i++){ particles.push({x:node.x,y:node.y-20,vx:rnd(-40,40),vy:rnd(-120,-40),life:.7,max:.7,r:5,c:'#ffe14d',g:220}); }
+    Audio.coins(3);
+  }
+  // carrega para o outro extremo
+  const other = node===tr.edge.a ? tr.edge.b : tr.edge.a;
+  const from=node;
+  if(from.produce && from.stock>0 && STYPE[other.type].aceita.includes(from.produce)){
+    const type=from.produce; const used=loadUsed(tr);
+    const cap = type==='passageiros' ? passCap(tr)-used.p : cargoCap(tr)-used.c;
+    const amt=Math.min(from.stock, cap);
+    if(amt>0){ from.stock-=amt; tr.load[type]=(tr.load[type]||0)+amt; }
+  }
+  tr.state='dwell'; tr.dwellT=0.55; tr.dir*=-1;
+}
+
+function updateTrain(tr, dt){
+  const e=tr.edge;
+  // fator de congestionamento pela quantidade de trens na linha
+  let cong=1; const n=e.trains.length;
+  if(n>1) cong=1/(1+0.45*(n-1));
+  if(e.signals) cong=Math.min(1, cong*1.7);
+  e.cong = 1-cong;
+
+  if(tr.state==='dwell'){
+    tr.dwellT-=dt;
+    if(tr.dwellT<=0){
+      const leaving = tr.dir>0 ? e.a : e.b; // acabou de inverter no dwell; nó atual é de onde sai
+      // libera o nó em que estava
+      const atNode = tr.t<=0 ? e.a : e.b;
+      if(atNode.occupant===tr) atNode.occupant=null;
+      tr.state='moving';
+    }
+    return;
+  }
+  if(tr.state==='waiting'){
+    const node = tr.t>=1 ? e.b : e.a;
+    if(!node.occupant || node.occupant===tr){ tr.state='moving'; arriveTrain(tr,node); }
+    return;
+  }
+  const speed=trainSpeed(tr)*cong;
+  tr.t += tr.dir*(speed/e.length)*dt;
+  tr.smoke += dt*speed;
+  if(tr.t>=1){
+    tr.t=1; const node=e.b;
+    if(node.occupant && node.occupant!==tr){ tr.state='waiting'; return; }
+    arriveTrain(tr,node);
+  } else if(tr.t<=0){
+    tr.t=0; const node=e.a;
+    if(node.occupant && node.occupant!==tr){ tr.state='waiting'; return; }
+    arriveTrain(tr,node);
+  }
+}
+
+/* ==========================================================================
+   PROGRESSÃO
+   ========================================================================== */
+function addXP(n){
+  xp+=n;
+  while(level<3 && xp>=XP_NEED[level]){ level++; onLevelUp(level); }
+}
+function onLevelUp(lv){
+  Audio.levelup();
+  const msg = lv===2 ? '🎉 Nível 2! Pontes e Vagões de Carga Pesada liberados!'
+            : lv===3 ? '🎉 Nível 3! Locomotivas Elétricas e Sinais liberados!'
+            : '🎉 Subiu de nível!';
+  toast(msg, 2600);
+  renderTech(); renderPanel();
+}
+
+/* ==========================================================================
+   PRODUÇÃO NAS ESTAÇÕES
+   ========================================================================== */
+function updateStations(dt){
+  for(const s of stations){
+    if(s.pulse>0) s.pulse-=dt*2;
+    const cfg=STYPE[s.type];
+    if(s.produce && cfg.taxa>0){
+      s.prodT-=dt;
+      if(s.prodT<=0){ s.prodT=cfg.taxa; if(s.stock<cfg.cap) s.stock++; }
+    }
+  }
+}
+
+/* ==========================================================================
+   PARTÍCULAS / TEXTOS FLUTUANTES
+   ========================================================================== */
+function updateFx(dt){
+  for(let i=particles.length-1;i>=0;i--){ const p=particles[i]; p.life-=dt;
+    if(p.life<=0){ particles.splice(i,1); continue; }
+    if(p.g) p.vy+=p.g*dt; p.x+=(p.vx||0)*dt; p.y+=(p.vy||0)*dt; }
+  for(let i=floaters.length-1;i>=0;i--){ const f=floaters[i]; f.life-=dt;
+    if(f.life<=0){ floaters.splice(i,1); continue; } f.y+=f.vy*dt; }
+}
+
+/* ==========================================================================
+   LOOP PRINCIPAL
+   ========================================================================== */
+let last=performance.now();
+function loop(now){
+  const dt=Math.min((now-last)/1000, 1/20); last=now;
+  if(!paused){
+    updateStations(dt);
+    for(const tr of trains) updateTrain(tr,dt);
+    updateFx(dt);
+  }
+  render();
+  updateHUD();
+  requestAnimationFrame(loop);
+}
+
+/* ==========================================================================
+   RENDERIZAÇÃO
+   ========================================================================== */
+function render(){
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  // fundo
+  const bg=ctx.createLinearGradient(0,0,0,H);
+  bg.addColorStop(0,'#16223a'); bg.addColorStop(1,'#0e1626');
+  ctx.fillStyle=bg; ctx.fillRect(0,0,W,H);
+
+  ctx.save();
+  ctx.translate(W/2,H/2); ctx.scale(cam.zoom,cam.zoom); ctx.translate(-cam.x,-cam.y);
+
+  drawGround();
+  drawObstacles();
+  drawEdges();
+  drawBuildPreview();
+  drawStations();
+  drawTrains();
+  drawParticles();
+  drawFloaters();
+
+  ctx.restore();
+}
+
+function drawGround(){
+  // terreno base + malha sutil
+  ctx.fillStyle='#1b3a2a';
+  ctx.fillRect(0,0,MAP_W,MAP_H);
+  ctx.fillStyle='rgba(60,120,80,.12)';
+  for(let x=0;x<MAP_W;x+=140) for(let y=0;y<MAP_H;y+=140){ if(((x/140+y/140)&1)===0) ctx.fillRect(x,y,140,140); }
+  ctx.strokeStyle='rgba(255,255,255,.03)'; ctx.lineWidth=1;
+  ctx.strokeRect(0,0,MAP_W,MAP_H);
+  // borda do mapa
+  ctx.strokeStyle='rgba(124,214,255,.25)'; ctx.lineWidth=4; ctx.strokeRect(0,0,MAP_W,MAP_H);
+}
+
+function drawObstacles(){
+  // lagos
+  for(const o of obstacles){ if(o.type!=='lake') continue;
+    ctx.fillStyle='#1f6fb0'; ctx.beginPath(); ctx.arc(o.x,o.y,o.r,0,7); ctx.fill();
+  }
+  for(const o of obstacles){ if(o.type!=='lake') continue;
+    ctx.fillStyle='rgba(120,200,255,.35)'; ctx.beginPath(); ctx.arc(o.x-o.r*0.25,o.y-o.r*0.28,o.r*0.5,0,7); ctx.fill();
+  }
+  // montanhas
+  for(const o of obstacles){ if(o.type!=='mountain') continue;
+    ctx.fillStyle='#5a4636'; ctx.beginPath(); ctx.arc(o.x,o.y,o.r,0,7); ctx.fill();
+  }
+  for(const o of obstacles){ if(o.type!=='mountain') continue;
+    // pico
+    ctx.fillStyle='#6f5744';
+    ctx.beginPath(); ctx.moveTo(o.x-o.r*0.8,o.y+o.r*0.3); ctx.lineTo(o.x,o.y-o.r*0.9); ctx.lineTo(o.x+o.r*0.8,o.y+o.r*0.3); ctx.closePath(); ctx.fill();
+    ctx.fillStyle='#eaf1ff';
+    ctx.beginPath(); ctx.moveTo(o.x-o.r*0.28,o.y-o.r*0.42); ctx.lineTo(o.x,o.y-o.r*0.9); ctx.lineTo(o.x+o.r*0.28,o.y-o.r*0.42); ctx.closePath(); ctx.fill();
+  }
+}
+
+function drawEdges(){
+  for(const e of edges){
+    const a=e.a, b=e.b; const ang=Math.atan2(b.y-a.y,b.x-a.x); const d=e.length;
+    ctx.save();
+    ctx.translate(a.x,a.y); ctx.rotate(ang);
+    // leito
+    ctx.strokeStyle = e.cong>0.4 ? '#7a2b2b' : '#3a2c1e';
+    ctx.lineWidth=14; ctx.lineCap='round';
+    ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(d,0); ctx.stroke();
+    // dormentes
+    ctx.strokeStyle='rgba(20,14,8,.7)'; ctx.lineWidth=3;
+    for(let x=10;x<d;x+=20){ ctx.beginPath(); ctx.moveTo(x,-8); ctx.lineTo(x,8); ctx.stroke(); }
+    // trilhos
+    ctx.strokeStyle = e.cong>0.4 ? '#ff8f6b' : '#b8c2d0'; ctx.lineWidth=2.5;
+    ctx.beginPath(); ctx.moveTo(0,-4.5); ctx.lineTo(d,-4.5); ctx.moveTo(0,4.5); ctx.lineTo(d,4.5); ctx.stroke();
+    // ponte
+    if(e.bridge){ ctx.strokeStyle='#cdd8f0'; ctx.lineWidth=2;
+      for(let x=6;x<d;x+=26){ ctx.beginPath(); ctx.moveTo(x,-9); ctx.lineTo(x,9); ctx.stroke(); } }
+    // sinais
+    if(e.signals){ ctx.fillStyle='#31d07f'; ctx.beginPath(); ctx.arc(d*0.5,-14,4,0,7); ctx.fill(); }
+    ctx.restore();
+    // seleção
+    if(selected&&selected.kind==='edge'&&selected.edge===e){
+      ctx.save(); ctx.translate(a.x,a.y); ctx.rotate(ang);
+      ctx.strokeStyle='rgba(124,214,255,.9)'; ctx.lineWidth=3; ctx.setLineDash([10,8]);
+      ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(d,0); ctx.stroke(); ctx.setLineDash([]); ctx.restore();
+    }
+  }
+}
+
+function drawBuildPreview(){
+  if(!drag||!drag.from) return;
+  const from=drag.from; const target=drag.hoverStation;
+  const to = target || drag.world;
+  const info=trackCost(from,to);
+  const ok = from!==target && (!info.ci.lake || level>=2) && money>=info.cost && (!target || !edgeExists(from,target));
+  ctx.save();
+  ctx.strokeStyle = ok? 'rgba(124,255,170,.9)' : 'rgba(255,120,120,.9)';
+  ctx.lineWidth=6; ctx.setLineDash([14,10]);
+  ctx.beginPath(); ctx.moveTo(from.x,from.y); ctx.lineTo(to.x,to.y); ctx.stroke(); ctx.setLineDash([]);
+  // etiqueta de custo
+  const mid={x:(from.x+to.x)/2,y:(from.y+to.y)/2};
+  ctx.font='bold 22px Segoe UI'; ctx.textAlign='center'; ctx.textBaseline='middle';
+  const label=(info.ci.lake&&level<2)?'🔒 Nível 2':'R$ '+info.cost+(info.ci.lake?' 🌉':info.ci.mountain?' ⛰️':'');
+  const tw=ctx.measureText(label).width+18;
+  ctx.fillStyle='rgba(10,16,28,.85)'; roundRect(mid.x-tw/2,mid.y-16,tw,32,8); ctx.fill();
+  ctx.fillStyle= ok? '#bfffd0':'#ffc0c0'; ctx.fillText(label,mid.x,mid.y+1);
+  ctx.restore();
+}
+
+function drawStations(){
+  for(const s of stations){
+    const cfg=STYPE[s.type]; const R=30;
+    // sombra/base
+    ctx.fillStyle='rgba(0,0,0,.28)'; ctx.beginPath(); ctx.ellipse(s.x,s.y+R*0.7,R*1.05,R*0.4,0,0,7); ctx.fill();
+    // halo de seleção / congestionamento
+    if(s.occupant){ ctx.strokeStyle='rgba(255,180,60,.5)'; ctx.lineWidth=4; ctx.beginPath(); ctx.arc(s.x,s.y,R+8+s.pulse*6,0,7); ctx.stroke(); }
+    // corpo
+    ctx.fillStyle=cfg.cor; ctx.beginPath(); ctx.arc(s.x,s.y,R,0,7); ctx.fill();
+    ctx.fillStyle='rgba(255,255,255,.18)'; ctx.beginPath(); ctx.arc(s.x-R*0.3,s.y-R*0.35,R*0.55,0,7); ctx.fill();
+    ctx.strokeStyle='rgba(0,0,0,.35)'; ctx.lineWidth=3; ctx.beginPath(); ctx.arc(s.x,s.y,R,0,7); ctx.stroke();
+    // ícone por tipo
+    drawStationIcon(s,R);
+    // nome
+    ctx.font='bold 17px Segoe UI'; ctx.textAlign='center'; ctx.textBaseline='middle';
+    const tw=ctx.measureText(s.name).width+14;
+    ctx.fillStyle='rgba(10,16,28,.78)'; roundRect(s.x-tw/2,s.y+R+6,tw,24,7); ctx.fill();
+    ctx.fillStyle='#eaf1ff'; ctx.fillText(s.name,s.x,s.y+R+19);
+    // estoque produzido
+    if(s.produce && s.stock>0){
+      const r=RES[s.produce];
+      ctx.font='bold 16px Segoe UI'; ctx.textAlign='left';
+      const t=r.ico+' '+s.stock; const w=ctx.measureText(t).width+14;
+      ctx.fillStyle='rgba(10,16,28,.8)'; roundRect(s.x+R-6,s.y-R-20,w,24,7); ctx.fill();
+      ctx.fillStyle=r.cor; ctx.textBaseline='middle'; ctx.fillText(t,s.x+R+2,s.y-R-7);
+    }
+  }
+}
+function drawStationIcon(s,R){
+  ctx.save(); ctx.translate(s.x,s.y);
+  ctx.fillStyle='rgba(255,255,255,.92)';
+  if(s.type==='cidade'){
+    ctx.fillRect(-14,-4,9,16); ctx.fillRect(-3,-12,9,24); ctx.fillRect(8,-2,7,14);
+  } else if(s.type==='fazenda'){
+    ctx.beginPath(); ctx.moveTo(-14,4); ctx.lineTo(0,-12); ctx.lineTo(14,4); ctx.closePath(); ctx.fill();
+    ctx.fillStyle='#b23b2e'; ctx.fillRect(-11,4,22,9);
+  } else if(s.type==='industria'){
+    ctx.fillRect(-15,-2,12,16); ctx.fillRect(-1,-6,14,20); ctx.fillStyle='rgba(255,255,255,.92)'; ctx.fillRect(9,-16,5,12);
+  } else if(s.type==='porto'){
+    ctx.beginPath(); ctx.arc(0,-6,5,0,7); ctx.fill();
+    ctx.lineWidth=3; ctx.strokeStyle='rgba(255,255,255,.92)';
+    ctx.beginPath(); ctx.moveTo(0,-2); ctx.lineTo(0,12); ctx.moveTo(-8,6); ctx.quadraticCurveTo(0,16,8,6); ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawTrains(){
+  for(const tr of trains){
+    const e=tr.edge; const a=e.a,b=e.b;
+    const px=lerp(a.x,b.x,tr.t), py=lerp(a.y,b.y,tr.t);
+    const ang=Math.atan2(b.y-a.y,b.x-a.x)*(tr.dir>0?1:1);
+    const dirAng=Math.atan2((b.y-a.y)*tr.dir,(b.x-a.x)*tr.dir);
+    // fumaça (vapor/diesel)
+    if(tr.loco<2 && tr.state==='moving' && Math.sin(tr.smoke*0.4)>0.6){
+      particles.push({x:px,y:py-8,vx:rnd(-8,8),vy:rnd(-30,-14),life:.8,max:.8,r:6,c:'rgba(210,220,235,.55)'});
+    }
+    const carLen=26, carW=15;
+    const cars=[]; cars.push({c:LOCO[tr.loco],loco:true});
+    for(let i=0;i<tr.wagPass;i++) cars.push({c:RES.passageiros,kind:'p'});
+    for(let i=0;i<tr.wagCargo;i++) cars.push({c:{cor:'#8a5a2e'},kind:'c'});
+    for(let i=0;i<tr.heavy;i++) cars.push({c:{cor:'#5a4636'},kind:'h'});
+    ctx.save(); ctx.translate(px,py); ctx.rotate(dirAng);
+    const dx=-1; // vagões atrás
+    for(let i=0;i<cars.length;i++){
+      const ox=dx*i*(carLen+3);
+      const car=cars[i];
+      ctx.save(); ctx.translate(ox,0);
+      if(car.loco){
+        ctx.fillStyle= tr.loco===2? '#ffd23c' : tr.loco===1? '#c0392b':'#2b2b33';
+        roundRect(-carLen/2,-carW/2,carLen,carW,5); ctx.fill();
+        ctx.fillStyle='rgba(0,0,0,.3)'; roundRect(carLen/2-9,-carW/2+3,7,carW-6,3); ctx.fill();
+        ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(carLen/2-3,0,2.6,0,7); ctx.fill(); // farol
+        if(tr.loco<2){ ctx.fillStyle='#1b1b22'; ctx.fillRect(-carLen/2+5,-carW/2-5,5,6); } // chaminé
+      } else {
+        ctx.fillStyle=car.c.cor;
+        roundRect(-carLen/2,-carW/2,carLen,carW,4); ctx.fill();
+        if(car.kind==='p'){ ctx.fillStyle='rgba(255,255,255,.6)'; for(let w=-8;w<=8;w+=7) ctx.fillRect(w,-3,4,6); }
+        else { ctx.fillStyle='rgba(0,0,0,.28)'; ctx.fillRect(-carLen/2+3,-carW/2+3,carLen-6,3); }
+      }
+      ctx.strokeStyle='rgba(0,0,0,.35)'; ctx.lineWidth=1.5; roundRect(-carLen/2,-carW/2,carLen,carW,4); ctx.stroke();
+      ctx.restore();
+    }
+    ctx.restore();
+    // carga carregada (bolha)
+    const used=loadUsed(tr); const total=used.p+used.c;
+    if(total>0){
+      const main = tr.load.passageiros? 'passageiros' : Object.keys(tr.load)[0];
+      ctx.font='bold 15px Segoe UI'; ctx.textAlign='center'; ctx.textBaseline='middle';
+      const t=RES[main].ico+total; const w=ctx.measureText(t).width+10;
+      ctx.fillStyle='rgba(10,16,28,.82)'; roundRect(px-w/2,py-carW-16,w,20,6); ctx.fill();
+      ctx.fillStyle=RES[main].cor; ctx.fillText(t,px,py-carW-6);
+    }
+    // esperando (congestionamento)
+    if(tr.state==='waiting'){ ctx.fillStyle='#ff5252'; ctx.font='bold 22px Segoe UI'; ctx.textAlign='center';
+      ctx.fillText('⚠️',px,py-carW-24); }
+    // seleção
+    if(selected&&selected.kind==='train'&&selected.train===tr){
+      ctx.strokeStyle='rgba(124,214,255,.95)'; ctx.lineWidth=3; ctx.beginPath(); ctx.arc(px,py,24,0,7); ctx.stroke();
+    }
+  }
+}
+
+function drawParticles(){
+  for(const p of particles){ ctx.globalAlpha=clamp(p.life/p.max,0,1); ctx.fillStyle=p.c;
+    ctx.beginPath(); ctx.arc(p.x,p.y,p.r*(p.g?p.life/p.max:1),0,7); ctx.fill(); }
+  ctx.globalAlpha=1;
+}
+function drawFloaters(){
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  for(const f of floaters){ ctx.globalAlpha=clamp(f.life/f.max,0,1);
+    ctx.font='bold 26px Segoe UI'; ctx.fillStyle='rgba(0,0,0,.5)'; ctx.fillText(f.txt,f.x+1,f.y+1);
+    ctx.fillStyle=f.c; ctx.fillText(f.txt,f.x,f.y); }
+  ctx.globalAlpha=1;
+}
+function roundRect(x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y);
+  ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
+
+/* ==========================================================================
+   HIT-TESTING
+   ========================================================================== */
+function stationAt(w){ for(const s of stations){ if(dist(w,s)<=32) return s; } return null; }
+function trainAt(w){
+  for(const tr of trains){ const e=tr.edge; const px=lerp(e.a.x,e.b.x,tr.t), py=lerp(e.a.y,e.b.y,tr.t);
+    if(Math.hypot(w.x-px,w.y-py)<=22) return tr; } return null; }
+function edgeAt(w){
+  let best=null,bd=12/cam.zoom;
+  for(const e of edges){ const d=segCircle(e.a,e.b,w); if(d<bd){ bd=d; best=e; } }
+  return best;
+}
+
+/* ==========================================================================
+   ENTRADA (mouse)
+   ========================================================================== */
+let drag=null;      // construção de trilho
+let pan=null;       // pan com botão direito
+canvas.addEventListener('mousedown', e=>{
+  Audio.init();
+  const w=toWorld(e.clientX,e.clientY);
+  if(e.button===2){ pan={sx:e.clientX,sy:e.clientY,cx:cam.x,cy:cam.y}; return; }
+  if(e.button!==0) return;
+  if(tool==='build'){
+    const s=stationAt(w);
+    if(s){ drag={from:s,world:w,hoverStation:null}; Audio.click(); }
+    else toast('Comece o trilho a partir de uma estação.');
+    return;
+  }
+  // modo seleção
+  const tr=trainAt(w); if(tr){ selectTrain(tr); Audio.click(); return; }
+  const ed=edgeAt(w); if(ed){ selectEdge(ed); Audio.click(); return; }
+  const st=stationAt(w); if(st){ selectStation(st); Audio.click(); return; }
+  clearSelection();
+});
+window.addEventListener('mousemove', e=>{
+  if(pan){ cam.x=pan.cx-(e.clientX-pan.sx)/cam.zoom; cam.y=pan.cy-(e.clientY-pan.sy)/cam.zoom;
+    cam.x=clamp(cam.x,-200,MAP_W+200); cam.y=clamp(cam.y,-200,MAP_H+200); return; }
+  if(drag){ const w=toWorld(e.clientX,e.clientY); drag.world=w; drag.hoverStation=stationAt(w); }
+});
+window.addEventListener('mouseup', e=>{
+  if(e.button===2){ pan=null; return; }
+  if(drag){
+    const w=toWorld(e.clientX,e.clientY); const target=stationAt(w);
+    if(target && target!==drag.from) buildTrack(drag.from,target);
+    else if(!target) toast('Solte sobre outra estação para conectar.');
+    drag=null;
+  }
+});
+canvas.addEventListener('contextmenu', e=>e.preventDefault());
+canvas.addEventListener('wheel', e=>{
+  e.preventDefault();
+  const before=toWorld(e.clientX,e.clientY);
+  const f=e.deltaY<0?1.12:1/1.12; cam.zoom=clamp(cam.zoom*f,.22,2.2);
+  const after=toWorld(e.clientX,e.clientY);
+  cam.x+=before.x-after.x; cam.y+=before.y-after.y;
+},{passive:false});
+window.addEventListener('keydown', e=>{
+  if(e.code==='KeyB'){ setTool('build'); }
+  else if(e.code==='KeyV'||e.code==='Escape'){ setTool('select'); drag=null; }
+  else if(e.code==='Space'){ e.preventDefault(); paused=!paused; toast(paused?'⏸️ Pausado':'▶️ Rodando'); }
+});
+
+/* ==========================================================================
+   SELEÇÃO
+   ========================================================================== */
+function selectEdge(e){ selected={kind:'edge',edge:e}; renderPanel(); }
+function selectTrain(tr){ selected={kind:'train',train:tr}; renderPanel(); }
+function selectStation(s){ selected={kind:'station',station:s}; renderPanel(); }
+function clearSelection(){ selected=null; renderPanel(); }
+
+/* ==========================================================================
+   UI — HUD e painéis
+   ========================================================================== */
+const $=id=>document.getElementById(id);
+function updateHUD(){
+  $('moneyTxt').textContent=Math.floor(money);
+  $('lvlTxt').textContent=level;
+  $('trainsTxt').textContent=trains.length;
+  const need=XP_NEED[level]||99999; const prev=XP_NEED[level-1]||0;
+  const pct=level>=3?100:clamp((xp-prev)/(need-prev)*100,0,100);
+  $('xpbar').style.width=pct+'%';
+  $('xpTxt').textContent= level>=3? 'MÁX' : xp+'/'+need+' XP';
+}
+function money$(n){ return 'R$ '+n; }
+
+function renderPanel(){
+  const body=$('selBody');
+  if(!selected){ body.innerHTML='<div class="sel-empty">Clique numa <b>ferrovia</b> para comprar trens e vagões, ou num <b>trem</b> para melhorá-lo.</div>'; return; }
+
+  if(selected.kind==='station'){
+    const s=selected.station; const cfg=STYPE[s.type];
+    let html=`<div class="row" style="justify-content:space-between"><b>${s.name}</b><span class="badge">${cfg.nome}</span></div>`;
+    html+=`<div class="hint">Aceita: ${cfg.aceita.map(k=>RES[k].ico).join(' ')}<br>`;
+    if(s.produce) html+=`Produz: ${RES[s.produce].ico} ${RES[s.produce].nome} — estoque <b>${s.stock}</b>`;
+    else html+='Não produz (apenas recebe).';
+    html+='</div>';
+    body.innerHTML=html; return;
+  }
+
+  if(selected.kind==='edge'){
+    const e=selected.edge;
+    let html=`<div class="row" style="justify-content:space-between"><b>${e.a.name} ↔ ${e.b.name}</b></div>`;
+    html+=`<div class="hint">Comprimento: ${Math.round(e.length)} · Trens: ${e.trains.length}${e.cong>0.4?' · <span style="color:#ff8f8f">Congestionado!</span>':''}</div>`;
+    html+=`<div class="row" style="margin-top:8px"><button class="mini buy" onclick="ACT.buyTrain()" ${money<COST.train?'disabled':''}>🚆 Comprar Trem · ${money$(COST.train)}</button></div>`;
+    if(level>=3){
+      html+=`<div class="row"><button class="mini" onclick="ACT.signals()" ${(e.signals||money<COST.signals)?'disabled':''}>${e.signals?'✅ Sinais instalados':'🚦 Instalar Sinais · '+money$(COST.signals)}</button></div>`;
+    }
+    if(e.trains.length){
+      html+='<div class="hint" style="margin-top:6px">Trens nesta linha:</div>';
+      for(const tr of e.trains) html+=trainCardHTML(tr);
+    } else {
+      html+='<div class="sel-empty">Sem trens ainda. Compre um acima!</div>';
+    }
+    body.innerHTML=html; return;
+  }
+
+  if(selected.kind==='train'){
+    const tr=selected.train;
+    let html=`<div class="row" style="justify-content:space-between"><b>Trem #${tr.id}</b><span class="badge">${e_name(tr)}</span></div>`;
+    html+=trainCardHTML(tr,true);
+    html+=`<div class="row" style="margin-top:8px"><button class="mini" onclick="ACT.selectEdgeOfTrain()">↩️ Ver a ferrovia</button></div>`;
+    body.innerHTML=html; return;
+  }
+}
+function e_name(tr){ return tr.edge.a.name+' ↔ '+tr.edge.b.name; }
+function trainCardHTML(tr, big){
+  const l=LOCO[tr.loco];
+  const canUpLoco = tr.loco<level-0 && tr.loco<2 && (tr.loco+1<=level-1) ;
+  const nextLoco = tr.loco<2 ? LOCO[tr.loco+1] : null;
+  const upCost = nextLoco? COST.locoUp[tr.loco+1] : 0;
+  const locoUnlocked = nextLoco ? (tr.loco+1===2 ? level>=1 : true) && (tr.loco+1===2? level>=1: level>=3? true:false) : false;
+  // regra simples: Diesel exige nível>=2? Vamos: Diesel(idx1) exige nível>=2, Elétrica(idx2) exige nível>=3
+  const nextIdx=tr.loco+1;
+  const reqLvl = nextIdx===1?2 : nextIdx===2?3 : 99;
+  const canLoco = nextLoco && level>=reqLvl && money>=upCost;
+  const heavyReq = level>=2;
+  let h=`<div class="trainCard">`;
+  h+=`<div class="tt"><span>${l.em} ${l.nome}</span><span>${tr.wagPass}×🧑 ${tr.wagCargo}×📦 ${tr.heavy?tr.heavy+'×🏋️':''}</span></div>`;
+  h+=`<div class="hint" style="margin-bottom:7px">Cap: 🧑${tr.wagPass*PASS_CAP} · 📦${tr.wagCargo*CARGO_CAP+tr.heavy*HEAVY_CAP} · Vel ${l.vel}</div>`;
+  h+=`<div class="row"><button class="mini" onclick="ACT.addWagon('${tr.id}','pass')" ${money<COST.wagonPass?'disabled':''}>➕🧑 ${money$(COST.wagonPass)}</button>`;
+  h+=`<button class="mini" onclick="ACT.addWagon('${tr.id}','cargo')" ${money<COST.wagonCargo?'disabled':''}>➕📦 ${money$(COST.wagonCargo)}</button></div>`;
+  h+=`<div class="row"><button class="mini" onclick="ACT.addWagon('${tr.id}','heavy')" ${(!heavyReq||money<COST.wagonHeavy)?'disabled':''}>➕🏋️ ${heavyReq?money$(COST.wagonHeavy):'🔒N2'}</button>`;
+  if(nextLoco) h+=`<button class="mini" onclick="ACT.upLoco('${tr.id}')" ${!canLoco?'disabled':''}>${nextLoco.em} ${level>=reqLvl?money$(upCost):'🔒N'+reqLvl}</button>`;
+  else h+=`<button class="mini" disabled>⚡ máx.</button>`;
+  h+=`</div></div>`;
+  return h;
+}
+
+/* ---------------- Ações da UI (chamadas inline) ---------------- */
+const ACT = {
+  buyTrain(){ if(selected&&selected.kind==='edge') newTrain(selected.edge); renderPanel(); },
+  signals(){ if(selected&&selected.kind==='edge'){ const e=selected.edge;
+      if(level<3||e.signals||money<COST.signals) return; money-=COST.signals; e.signals=true; Audio.snap(); toast('🚦 Sinais instalados — menos congestionamento!'); renderPanel(); updateHUD(); } },
+  addWagon(id,kind){ const tr=trains.find(t=>t.id==id); if(!tr) return;
+    if(kind==='pass'){ if(money<COST.wagonPass) return; money-=COST.wagonPass; tr.wagPass++; }
+    else if(kind==='cargo'){ if(money<COST.wagonCargo) return; money-=COST.wagonCargo; tr.wagCargo++; }
+    else if(kind==='heavy'){ if(level<2||money<COST.wagonHeavy) return; money-=COST.wagonHeavy; tr.heavy++; }
+    Audio.snap(); renderPanel(); updateHUD(); },
+  upLoco(id){ const tr=trains.find(t=>t.id==id); if(!tr||tr.loco>=2) return;
+    const nextIdx=tr.loco+1; const reqLvl=nextIdx===1?2:3; const cost=COST.locoUp[nextIdx];
+    if(level<reqLvl||money<cost) return; money-=cost; tr.loco=nextIdx; Audio.whistle();
+    toast('⬆️ Locomotiva '+LOCO[tr.loco].nome+'!'); renderPanel(); updateHUD(); },
+  selectEdgeOfTrain(){ if(selected&&selected.kind==='train') selectEdge(selected.train.edge); }
+};
+
+function renderTech(){
+  const tiers=[
+    {lv:1,t:'<b>Nível 1</b> — Trilhos básicos e Trem a Vapor.'},
+    {lv:2,t:'<b>Nível 2</b> — 🌉 Pontes (cruzar lagos), 🏋️ Vagão de Carga Pesada e 🚄 Locomotiva Diesel.'},
+    {lv:3,t:'<b>Nível 3</b> — ⚡ Locomotiva Elétrica (super rápida) e 🚦 Sinais anti-congestionamento.'},
+  ];
+  let h='';
+  for(const ti of tiers){
+    const cls = level>ti.lv?'done': level===ti.lv?'now':'locked';
+    const dot = level>ti.lv?'✓': ti.lv;
+    h+=`<div class="tier ${cls}"><div class="dot">${dot}</div><div class="ti">${ti.t}</div></div>`;
+  }
+  if(level<3){ const need=XP_NEED[level]; h+=`<div class="hint" style="margin-top:8px">Próximo nível: <b>${need} XP</b> (você tem ${xp}).</div>`; }
+  $('techBody').innerHTML=h;
+}
+
+function setTool(t){ tool=t; drag=null;
+  $('toolBuild').classList.toggle('active',t==='build');
+  $('toolSelect').classList.toggle('active',t==='select');
+  canvas.style.cursor = t==='build'?'crosshair':'default';
+  $('buildHint').innerHTML = t==='build'
+    ? 'Modo <b>construção</b>: arraste de uma estação até outra para criar a ferrovia.'
+    : 'Modo <b>seleção</b>: clique numa ferrovia ou trem para gerenciar.';
+}
+
+let toastT=null;
+function toast(msg,dur){ const el=$('toast'); el.textContent=msg; el.classList.add('show');
+  clearTimeout(toastT); toastT=setTimeout(()=>el.classList.remove('show'), dur||1900); }
+
+/* ==========================================================================
+   BOTÕES / INÍCIO
+   ========================================================================== */
+$('toolBuild').addEventListener('click',()=>{ Audio.init(); setTool('build'); });
+$('toolSelect').addEventListener('click',()=>{ Audio.init(); setTool('select'); });
+$('newBtn').addEventListener('click',()=>{ Audio.init(); genScenario((Math.random()*1e9)|0); setTool('build'); toast('🎲 Novo cenário gerado!'); });
+$('helpBtn').addEventListener('click',()=>$('modal').classList.remove('hidden'));
+$('startBtn').addEventListener('click',()=>{ Audio.init(); $('modal').classList.add('hidden'); setTool('build'); });
+
+genScenario((Math.random()*1e9)|0);
+setTool('build');
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
