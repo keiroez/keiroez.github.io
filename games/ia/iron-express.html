@@ -12,7 +12,7 @@
     font-family:'Segoe UI', 'Trebuchet MS', system-ui, sans-serif;
     background:#0e1626; color:#eef3ff; user-select:none;
   }
-  #game { position:fixed; inset:0; display:block; cursor:crosshair; }
+  #game { position:fixed; inset:0; display:block; cursor:crosshair; touch-action:none; }
 
   /* ---------- Barra superior ---------- */
   #topbar {
@@ -152,10 +152,18 @@
   #hintbar b { color:#ffe14d; }
 
   @media (max-width:720px){
-    #side { width:150px; padding:8px; }
-    .brand { font-size:15px; }
+    #side { width:160px; padding:8px; }
     .stat { padding:6px 8px; font-size:12.5px; }
     #hintbar { display:none; }
+  }
+  @media (max-width:600px){
+    #topbar { gap:6px; padding:0 8px; }
+    .brand { display:none; }
+    #xpwrap { min-width:auto; }
+    #xpTxt { display:none; }
+    .stat { padding:5px 8px; font-size:12px; gap:4px; }
+    button.top { padding:8px 10px; }
+    .tlabel { display:none; }
   }
 </style>
 </head>
@@ -168,8 +176,8 @@
   <div class="stat" id="xpwrap"><span class="ico">⭐</span><span>Nível <b id="lvlTxt">1</b></span><span id="xpTxt" style="opacity:.7;font-size:12px">0/120 XP</span><div id="xpbar" style="width:0"></div></div>
   <div class="stat"><span class="ico">🚆</span><span id="trainsTxt">0</span></div>
   <div class="spacer"></div>
-  <button class="top ghost" id="helpBtn">❔ Ajuda</button>
-  <button class="top" id="newBtn">🎲 Novo Cenário</button>
+  <button class="top ghost" id="helpBtn">❔<span class="tlabel"> Ajuda</span></button>
+  <button class="top" id="newBtn">🎲<span class="tlabel"> Novo Cenário</span></button>
 </div>
 
 <div id="side">
@@ -192,7 +200,7 @@
 
   <div class="panel">
     <h3>🎮 Câmera</h3>
-    <div class="hint">🖱️ <b>Roda</b> = zoom &nbsp;·&nbsp; <b>Botão direito</b> = mover mapa<br>Atalhos: <b>B</b> trilho · <b>Espaço</b> pausa</div>
+    <div class="hint">🖱️ <b>Roda</b> = zoom · <b>Botão direito</b> = mover<br>📱 <b>1 dedo</b> = interagir · <b>2 dedos</b> = mover + pinça de zoom<br>Atalhos: <b>B</b> trilho · <b>Espaço</b> pausa</div>
   </div>
 </div>
 
@@ -210,7 +218,7 @@
       <li>🏙️ <b>Cidades</b> geram passageiros · <b>Indústrias/Fazendas</b> geram cargas · <b>Portos</b> aceitam tudo.</li>
       <li>💰 Entregas rendem <b>Moedas</b> e <b>XP</b>. Suba de nível e desbloqueie pontes, cargas pesadas e locomotivas elétricas!</li>
       <li>⚠️ Cuidado com <b>congestionamentos</b> nas estações movimentadas.</li>
-      <li>🖱️ <b>Roda</b> = zoom · <b>Botão direito</b> = mover o mapa.</li>
+      <li>🖱️ <b>PC:</b> roda = zoom · botão direito = mover · 📱 <b>Celular:</b> 1 dedo interage, 2 dedos movem e dão zoom (pinça).</li>
     </ul>
     <button class="go" id="startBtn">Começar a construir!</button>
   </div>
@@ -810,41 +818,96 @@ function edgeAt(w){
 }
 
 /* ==========================================================================
-   ENTRADA (mouse)
+   ENTRADA — Pointer Events (mouse + toque unificados)
+   · Desktop: arrastar = construir/selecionar · botão direito = mover · roda = zoom
+   · Toque:  1 dedo = interagir (arrastar trilho / tocar p/ selecionar / arrastar p/ mover)
+   ·         2 dedos = mover o mapa + pinça para zoom
    ========================================================================== */
-let drag=null;      // construção de trilho
-let pan=null;       // pan com botão direito
-canvas.addEventListener('mousedown', e=>{
-  Audio.init();
-  const w=toWorld(e.clientX,e.clientY);
-  if(e.button===2){ pan={sx:e.clientX,sy:e.clientY,cx:cam.x,cy:cam.y}; return; }
-  if(e.button!==0) return;
-  if(tool==='build'){
-    const s=stationAt(w);
-    if(s){ drag={from:s,world:w,hoverStation:null}; Audio.click(); }
-    else toast('Comece o trilho a partir de uma estação.');
-    return;
-  }
-  // modo seleção
+let drag=null;      // construção de trilho em andamento
+let pan=null;       // pan com botão direito (desktop)
+let tapStart=null;  // toque/clique de 1 ponto (candidato a tocar ou arrastar-mover)
+let gesture=null;   // gesto de 2 dedos (pinça + arrasto)
+let primaryId=null;
+const pointers=new Map();
+
+function clampCam(){ cam.x=clamp(cam.x,-200,MAP_W+200); cam.y=clamp(cam.y,-200,MAP_H+200); }
+function twoPoints(){ const a=[...pointers.values()]; return [a[0],a[1]]; }
+function startGesture(){
+  const [p1,p2]=twoPoints();
+  const mid={x:(p1.x+p2.x)/2,y:(p1.y+p2.y)/2};
+  gesture={ startDist:Math.hypot(p1.x-p2.x,p1.y-p2.y)||1, startZoom:cam.zoom, midWorld:toWorld(mid.x,mid.y) };
+}
+function updateGesture(){
+  const [p1,p2]=twoPoints(); if(!p1||!p2) return;
+  const mid={x:(p1.x+p2.x)/2,y:(p1.y+p2.y)/2};
+  const d=Math.hypot(p1.x-p2.x,p1.y-p2.y);
+  cam.zoom=clamp(gesture.startZoom*(d/gesture.startDist),.22,2.2);
+  const wNow=toWorld(mid.x,mid.y);          // mantém o ponto sob os dedos ancorado
+  cam.x+=gesture.midWorld.x-wNow.x; cam.y+=gesture.midWorld.y-wNow.y; clampCam();
+}
+function doSelectAt(w){
   const tr=trainAt(w); if(tr){ selectTrain(tr); Audio.click(); return; }
   const ed=edgeAt(w); if(ed){ selectEdge(ed); Audio.click(); return; }
   const st=stationAt(w); if(st){ selectStation(st); Audio.click(); return; }
-  clearSelection();
+  if(tool==='build'){ toast('Arraste de uma estação até outra para criar trilho.'); }
+  else clearSelection();
+}
+
+canvas.addEventListener('pointerdown', e=>{
+  Audio.init();
+  pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  const w=toWorld(e.clientX,e.clientY);
+
+  // desktop: botão direito move o mapa
+  if(e.pointerType==='mouse' && e.button===2){ pan={sx:e.clientX,sy:e.clientY,cx:cam.x,cy:cam.y}; return; }
+  if(e.pointerType==='mouse' && e.button!==0) return;
+
+  // segundo dedo → entra em gesto de pinça/arrasto (cancela ações de 1 ponto)
+  if(pointers.size===2){ drag=null; tapStart=null; pan=null; startGesture(); return; }
+  if(pointers.size>2) return;
+
+  primaryId=e.pointerId;
+  if(tool==='build'){
+    const s=stationAt(w);
+    if(s){ drag={from:s,world:w,hoverStation:null}; Audio.click(); tapStart=null; return; }
+  }
+  // 1 ponto sem alvo de construção: pode virar toque (seleção) ou arrasto (mover)
+  tapStart={ x:e.clientX, y:e.clientY, cx:cam.x, cy:cam.y, world:w, moved:false, panning:false };
 });
-window.addEventListener('mousemove', e=>{
-  if(pan){ cam.x=pan.cx-(e.clientX-pan.sx)/cam.zoom; cam.y=pan.cy-(e.clientY-pan.sy)/cam.zoom;
-    cam.x=clamp(cam.x,-200,MAP_W+200); cam.y=clamp(cam.y,-200,MAP_H+200); return; }
-  if(drag){ const w=toWorld(e.clientX,e.clientY); drag.world=w; drag.hoverStation=stationAt(w); }
+
+window.addEventListener('pointermove', e=>{
+  if(pointers.has(e.pointerId)) pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+
+  if(gesture && pointers.size>=2){ updateGesture(); return; }
+  if(pan){ cam.x=pan.cx-(e.clientX-pan.sx)/cam.zoom; cam.y=pan.cy-(e.clientY-pan.sy)/cam.zoom; clampCam(); return; }
+  if(drag){ const w=toWorld(e.clientX,e.clientY); drag.world=w; drag.hoverStation=stationAt(w); return; }
+  if(tapStart && e.pointerId===primaryId){
+    const dx=e.clientX-tapStart.x, dy=e.clientY-tapStart.y;
+    if(!tapStart.panning && Math.hypot(dx,dy)>9){ tapStart.panning=true; tapStart.moved=true; }
+    if(tapStart.panning){ cam.x=tapStart.cx-dx/cam.zoom; cam.y=tapStart.cy-dy/cam.zoom; clampCam(); }
+  }
 });
-window.addEventListener('mouseup', e=>{
-  if(e.button===2){ pan=null; return; }
+
+function endPointer(e){
+  pointers.delete(e.pointerId);
+  if(pan && e.pointerType==='mouse'){ pan=null; }
+  if(gesture && pointers.size<2){ gesture=null; }
   if(drag){
     const w=toWorld(e.clientX,e.clientY); const target=stationAt(w);
     if(target && target!==drag.from) buildTrack(drag.from,target);
     else if(!target) toast('Solte sobre outra estação para conectar.');
     drag=null;
   }
-});
+  if(tapStart && e.pointerId===primaryId){
+    if(!tapStart.moved) doSelectAt(tapStart.world);
+    tapStart=null;
+  }
+  if(pointers.size===0) primaryId=null;
+}
+window.addEventListener('pointerup', endPointer);
+window.addEventListener('pointercancel', e=>{ pointers.delete(e.pointerId);
+  if(pointers.size<2) gesture=null; drag=null; tapStart=null; if(e.pointerType==='mouse') pan=null; });
+
 canvas.addEventListener('contextmenu', e=>e.preventDefault());
 canvas.addEventListener('wheel', e=>{
   e.preventDefault();
