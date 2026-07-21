@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🎮 Meus Joguinhos</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='0.9em' font-size='90'>🎮</text></svg>">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  :root {
+    --bg1: #7ec8ff;
+    --bg2: #b8e4ff;
+    --ink: #2a2350;
+    --card-bg: #ffffff;
+  }
+
+  html { scroll-behavior: smooth; }
+  body {
+    min-height: 100vh;
+    font-family: 'Comic Sans MS', 'Chalkboard SE', 'Trebuchet MS', 'Segoe UI', sans-serif;
+    color: var(--ink);
+    background:
+      radial-gradient(1000px 600px at 50% -10%, rgba(255,255,255,.55), transparent 70%),
+      linear-gradient(180deg, var(--bg1) 0%, var(--bg2) 60%, #dff2ff 100%);
+    background-attachment: fixed;
+    padding: 0 0 40px;
+  }
+
+  /* ---------- Cabeçalho ---------- */
+  header {
+    text-align: center;
+    padding: clamp(24px, 6vw, 54px) 16px clamp(14px, 3vw, 26px);
+  }
+  header h1 {
+    font-size: clamp(30px, 8vw, 60px);
+    color: #fff;
+    letter-spacing: 1px;
+    text-shadow: 0 3px 0 #4a90d9, 0 6px 0 rgba(0,0,0,.15), 0 10px 22px rgba(0,0,0,.25);
+  }
+  header p {
+    margin-top: 10px;
+    font-size: clamp(15px, 3.5vw, 21px);
+    color: #10406b;
+    text-shadow: 0 1px 0 rgba(255,255,255,.5);
+  }
+
+  /* ---------- Grade de jogos ---------- */
+  .grid {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 8px clamp(14px, 4vw, 28px);
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: clamp(16px, 3vw, 26px);
+    align-items: start;
+  }
+
+  /* ---------- Cartão de jogo ---------- */
+  .card {
+    display: flex;
+    flex-direction: column;
+    text-decoration: none;
+    color: inherit;
+    background: var(--card-bg);
+    border-radius: 22px;
+    overflow: hidden;
+    box-shadow: 0 6px 0 rgba(0,0,0,.12), 0 12px 26px rgba(30,50,90,.25);
+    border: 4px solid #fff;
+    transition: transform .14s ease, box-shadow .14s ease;
+    outline: none;
+  }
+  .card:hover, .card:focus-visible {
+    transform: translateY(-6px) scale(1.02);
+    box-shadow: 0 10px 0 rgba(0,0,0,.12), 0 20px 36px rgba(30,50,90,.32);
+  }
+  .card:active { transform: translateY(-2px) scale(.99); }
+
+  .thumb {
+    position: relative;
+    aspect-ratio: 16 / 10;
+    overflow: hidden;
+    background: #dfeffb;
+  }
+  .thumb img {
+    width: 100%; height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  /* faixa de brilho suave no topo da imagem */
+  .thumb::after {
+    content: "";
+    position: absolute; inset: 0;
+    background: linear-gradient(180deg, rgba(255,255,255,.18), transparent 30%);
+    pointer-events: none;
+  }
+  /* selo de "play" no canto da imagem */
+  .thumb .badge {
+    position: absolute; right: 10px; bottom: 10px; z-index: 2;
+    width: 48px; height: 48px; border-radius: 50%;
+    background: rgba(0,0,0,.42);
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 2px 10px rgba(0,0,0,.4);
+    transition: transform .14s ease, background .14s ease;
+  }
+  .thumb .badge::before {
+    content: ""; margin-left: 4px;
+    border-left: 16px solid #fff;
+    border-top: 10px solid transparent;
+    border-bottom: 10px solid transparent;
+  }
+  .card:hover .badge, .card:focus-visible .badge {
+    transform: scale(1.12);
+    background: var(--accent, #6aa9ff);
+  }
+
+  .label {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px;
+    background: var(--accent, #6aa9ff);
+    color: #fff;
+  }
+  .label .emoji {
+    font-size: 32px;
+    line-height: 1;
+    filter: drop-shadow(0 2px 2px rgba(0,0,0,.25));
+    flex-shrink: 0;
+  }
+  .label .txt { display: flex; flex-direction: column; min-width: 0; }
+  .label .name {
+    font-size: clamp(17px, 2.4vw, 21px);
+    font-weight: bold;
+    line-height: 1.15;
+    text-shadow: 0 2px 0 rgba(0,0,0,.18);
+  }
+  .label .sub {
+    font-size: 13px;
+    opacity: .92;
+    margin-top: 3px;
+    text-shadow: 0 1px 0 rgba(0,0,0,.15);
+  }
+
+  footer {
+    text-align: center;
+    margin-top: 34px;
+    font-size: 13px;
+    color: #2a527a;
+    opacity: .8;
+  }
+
+  /* ---------- Modo escuro (respeitoso, se o sistema preferir) ---------- */
+  @media (prefers-color-scheme: dark) {
+    :root { --bg1: #16305a; --bg2: #1b2440; --ink: #eef2ff; --card-bg: #222a44; }
+    header h1 { text-shadow: 0 3px 0 #0d2036, 0 10px 22px rgba(0,0,0,.5); }
+    header p { color: #bcd4f0; text-shadow: none; }
+    .card { border-color: #2e3a5e; }
+    footer { color: #9fb4d6; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🎮 Meus Joguinhos</h1>
+  <p>Escolha um jogo para começar a brincar!</p>
+</header>
+
+<main class="grid">
+
+  <a class="card" href="ia/cangaceiro.html" style="--accent:#e07d2c">
+    <div class="thumb"><img src="thumbs/cangaceiro.png" alt="Lampiãozinho, o cangaceiro, no sertão" loading="lazy"><span class="badge"></span></div>
+    <div class="label">
+      <span class="emoji">🌵</span>
+      <span class="txt"><span class="name">Lampiãozinho</span><span class="sub">Aventura no sertão</span></span>    </div>
+  </a>
+
+  <a class="card" href="ia/corrida.html" style="--accent:#e0392c">
+    <div class="thumb"><img src="thumbs/corrida.png" alt="Carro de corrida na pista ao pôr do sol" loading="lazy"><span class="badge"></span></div>
+    <div class="label">
+      <span class="emoji">🏁</span>
+      <span class="txt"><span class="name">Turbo Racer 16</span><span class="sub">Corrida veloz</span></span>    </div>
+  </a>
+
+  <a class="card" href="ia/animal-elements.html" style="--accent:#7c4dff">
+    <div class="thumb"><img src="thumbs/animal-elements.png" alt="Panda de fogo lutando contra tartaruga elétrica" loading="lazy"><span class="badge"></span></div>
+    <div class="label">
+      <span class="emoji">⚔️</span>
+      <span class="txt"><span class="name">Animal Elements</span><span class="sub">Batalha de bichos</span></span>    </div>
+  </a>
+
+  <a class="card" href="ia/jardim-protetor.html" style="--accent:#43a047">
+    <div class="thumb"><img src="thumbs/jardim-protetor.png" alt="Jardim com plantas defensoras e trilha" loading="lazy"><span class="badge"></span></div>
+    <div class="label">
+      <span class="emoji">🌻</span>
+      <span class="txt"><span class="name">O Jardim Protetor</span><span class="sub">Defenda o piquenique</span></span>    </div>
+  </a>
+
+  <a class="card" href="ia/blocos.html" style="--accent:#3f92f0">
+    <div class="thumb"><img src="thumbs/blocos.png" alt="Mundo de blocos com casa e árvore" loading="lazy"><span class="badge"></span></div>
+    <div class="label">
+      <span class="emoji">🧱</span>
+      <span class="txt"><span class="name">Meu Mundo de Blocos</span><span class="sub">Construa do seu jeito</span></span>    </div>
+  </a>
+
+  <a class="card" href="ia/atelie-da-vinci.html" style="--accent:#b8892e">
+    <div class="thumb"><img src="thumbs/atelie-da-vinci.png" alt="Obras de arte emolduradas para pintar" loading="lazy"><span class="badge"></span></div>
+    <div class="label">
+      <span class="emoji">🎨</span>
+      <span class="txt"><span class="name">O Ateliê de Da Vinci</span><span class="sub">Pinte obras-primas</span></span>    </div>
+  </a>
+
+  <a class="card" href="campoMatematico/index.html" style="--accent:#2e7d46">
+    <div class="thumb"><img src="thumbs/campo-matematico.png" alt="Lousa do jogo Campo Matemático" loading="lazy"><span class="badge"></span></div>
+    <div class="label">
+      <span class="emoji">➗</span>
+      <span class="txt"><span class="name">Campo Matemático</span><span class="sub">Resolva as contas</span></span>    </div>
+  </a>
+
+</main>
+
+<footer>Feito com carinho 💛</footer>
+
+</body>
+</html>
