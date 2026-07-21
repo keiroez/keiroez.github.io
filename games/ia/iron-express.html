@@ -114,6 +114,15 @@
   .tier .ti b { color:#eaf1ff; }
   .tier.locked .ti { color:#8595b5; }
 
+  /* ---------- Contratos ---------- */
+  .contract { background:rgba(255,255,255,.045); border:1px solid rgba(255,255,255,.08);
+    border-radius:10px; padding:8px 9px; margin-bottom:8px; }
+  .contract:last-child { margin-bottom:0; }
+  .contract .ct { font-size:12px; line-height:1.45; color:#dbe6ff; }
+  .contract .cbar { height:6px; border-radius:4px; background:rgba(255,255,255,.1); margin:6px 0 4px; overflow:hidden; }
+  .contract .cbar div { height:100%; background:linear-gradient(90deg,#7cd6ff,#31d07f); border-radius:4px; transition:width .3s; }
+  .contract .cr { font-size:11px; color:#ffd77a; font-weight:700; }
+
   /* ---------- Toast / mensagens ---------- */
   #toast { position:fixed; top:70px; left:50%; transform:translateX(-50%) translateY(-14px);
     z-index:30; background:rgba(20,30,54,.96); border:1px solid rgba(124,214,255,.35);
@@ -175,7 +184,10 @@
   <div class="stat money"><span class="ico">💰</span><span id="moneyTxt">500</span></div>
   <div class="stat" id="xpwrap"><span class="ico">⭐</span><span>Nível <b id="lvlTxt">1</b></span><span id="xpTxt" style="opacity:.7;font-size:12px">0/120 XP</span><div id="xpbar" style="width:0"></div></div>
   <div class="stat"><span class="ico">🚆</span><span id="trainsTxt">0</span></div>
+  <div class="stat"><span class="ico">📦</span><span id="delivTxt">0</span></div>
   <div class="spacer"></div>
+  <button class="top ghost" id="pauseBtn" title="Pausar / continuar">⏸️</button>
+  <button class="top ghost" id="sndBtn" title="Som liga/desliga">🔊</button>
   <button class="top ghost" id="helpBtn">❔<span class="tlabel"> Ajuda</span></button>
   <button class="top" id="newBtn">🎲<span class="tlabel"> Novo Cenário</span></button>
 </div>
@@ -185,6 +197,7 @@
     <h3>🛠️ Construção</h3>
     <button class="tool" id="toolBuild"><span class="em">🛤️</span><span class="lbl">Construir Trilho</span><span class="cost">arraste</span></button>
     <button class="tool" id="toolSelect"><span class="em">👆</span><span class="lbl">Selecionar / Inspecionar</span></button>
+    <button class="tool" id="toolDemolish"><span class="em">🧨</span><span class="lbl">Demolir Trilho</span><span class="cost">+50%</span></button>
     <div class="hint" id="buildHint">Selecione <b>Construir Trilho</b>, então <b>arraste de uma estação até outra</b>. Custo conforme a distância.</div>
   </div>
 
@@ -194,17 +207,22 @@
   </div>
 
   <div class="panel">
+    <h3>📜 Contratos</h3>
+    <div id="contractsBody"></div>
+  </div>
+
+  <div class="panel">
     <h3>🔬 Tecnologia</h3>
     <div id="techBody"></div>
   </div>
 
   <div class="panel">
     <h3>🎮 Câmera</h3>
-    <div class="hint">🖱️ <b>Roda</b> = zoom · <b>Botão direito</b> = mover<br>📱 <b>1 dedo</b> = interagir · <b>2 dedos</b> = mover + pinça de zoom<br>Atalhos: <b>B</b> trilho · <b>Espaço</b> pausa</div>
+    <div class="hint">🖱️ <b>Roda</b> = zoom · <b>Botão direito</b> = mover<br>📱 <b>1 dedo</b> = interagir · <b>2 dedos</b> = mover + pinça de zoom<br>Atalhos: <b>B</b> trilho · <b>X</b> demolir · <b>Espaço</b> pausa</div>
   </div>
 </div>
 
-<div id="hintbar" id="hintbar">Dica: conecte <b>Cidades</b> a <b>Cidades</b> (passageiros) e <b>Indústrias/Fazendas</b> a <b>Cidades/Portos</b> (cargas). Depois compre trens na ferrovia!</div>
+<div id="hintbar">Dica: conecte <b>Cidades</b> a <b>Cidades</b> (passageiros) e <b>Indústrias/Fazendas</b> a <b>Cidades/Portos</b> (cargas). Depois compre trens na ferrovia!</div>
 
 <div id="toast"></div>
 
@@ -218,6 +236,7 @@
       <li>🏙️ <b>Cidades</b> geram passageiros · <b>Indústrias/Fazendas</b> geram cargas · <b>Portos</b> aceitam tudo.</li>
       <li>💰 Entregas rendem <b>Moedas</b> e <b>XP</b>. Suba de nível e desbloqueie pontes, cargas pesadas e locomotivas elétricas!</li>
       <li>⚠️ Cuidado com <b>congestionamentos</b> nas estações movimentadas.</li>
+      <li>📜 Cumpra <b>Contratos</b> para bônus extras · 🧨 <b>Demolir</b> devolve 50%.</li>
       <li>🖱️ <b>PC:</b> roda = zoom · botão direito = mover · 📱 <b>Celular:</b> 1 dedo interage, 2 dedos movem e dão zoom (pinça).</li>
     </ul>
     <button class="go" id="startBtn">Começar a construir!</button>
@@ -270,7 +289,7 @@ const Audio = {
   init(){ if(this.ctx) { this.ctx.resume&&this.ctx.resume(); return; }
     const AC=window.AudioContext||window.webkitAudioContext; if(!AC) return;
     this.ctx=new AC(); this.master=this.ctx.createGain(); this.master.gain.value=.5;
-    this.master.connect(this.ctx.destination); },
+    this.master.connect(this.ctx.destination); this.startMusic(); },
   tone(f,dur,type,vol,when,slide){ if(!this.ctx||this.muted) return;
     const t=when||this.ctx.currentTime; const o=this.ctx.createOscillator(); o.type=type||'square';
     o.frequency.setValueAtTime(f,t); if(slide) o.frequency.exponentialRampToValueAtTime(slide,t+dur);
@@ -292,7 +311,30 @@ const Audio = {
     for(let i=0;i<N;i++){ this.tone(880+i*140+Math.random()*80,0.08,'square',0.12,t+i*0.05); } },
   levelup(){ if(!this.ctx) return; const t=this.ctx.currentTime;
     [523,659,784,1047,1319].forEach((f,i)=>this.tone(f,0.24,'triangle',0.18,t+i*0.1)); },
-  error(){ this.tone(200,0.18,'sawtooth',0.16,0,120); }
+  error(){ this.tone(200,0.18,'sawtooth',0.16,0,120); },
+  contract(){ if(!this.ctx) return; const t=this.ctx.currentTime;
+    [659,784,988,1319].forEach((f,i)=>this.tone(f,0.2,'triangle',0.16,t+i*0.09)); this.coins(4); },
+  demolish(){ this.noise(0.22,0.28,900); this.tone(160,0.16,'sawtooth',0.12,0,70); },
+  toggleMute(){ this.init(); this.muted=!this.muted;
+    if(this.master) this.master.gain.value=this.muted?0:0.5; return this.muted; },
+  /* ---- trilha sonora ambiente: loop procedural em Lá menor pentatônico ---- */
+  midi(n){ return 440*Math.pow(2,(n-69)/12); },
+  mTimer:null, mStep:0, mNext:0,
+  startMusic(){ if(!this.ctx||this.mTimer) return;
+    this.mNext=this.ctx.currentTime+0.3;
+    this.mTimer=setInterval(()=>this.schedMusic(),60); },
+  schedMusic(){ if(!this.ctx) return;
+    const STEP=0.24;
+    const MEL=[69,0,72,0, 76,0,0,74, 72,0,74,0, 69,0,0,0, 67,0,69,0, 74,0,72,0, 69,0,67,0, 64,0,0,0];
+    const BAS=[45,0,0,0, 52,0,0,0, 48,0,0,0, 52,0,0,0, 43,0,0,0, 50,0,0,0, 45,0,0,0, 40,0,0,0];
+    if(this.mNext < this.ctx.currentTime-0.5) this.mNext=this.ctx.currentTime+0.1; // aba ficou oculta: realinha
+    while(this.mNext < this.ctx.currentTime+0.3){
+      const p=this.mStep%32;
+      if(BAS[p]) this.tone(this.midi(BAS[p]), STEP*3.4, 'triangle', .065, this.mNext);
+      if(MEL[p]) this.tone(this.midi(MEL[p]), STEP*1.8, 'square', .026, this.mNext);
+      if(p%8===4) this.noise(0.03,.018,6000,'highpass',this.mNext); // "tique" de trilho
+      this.mNext+=STEP; this.mStep++;
+    } }
 };
 
 /* ==========================================================================
@@ -338,12 +380,14 @@ let tool='select';      // 'build' | 'select'
 let selected=null;      // {kind:'edge',edge} | {kind:'train',train}
 let paused=false;
 let trainSeq=1;
+let contracts=[], totalDeliv=0, trees=[], clouds=[], gameTime=0;
 const particles=[]; const floaters=[];
 
 /* ---------------- Geração procedural do cenário ---------------- */
 function genScenario(seed){
   RNG = mulberry(seed>>>0);
   stations=[]; obstacles=[]; edges=[]; trains=[]; particles.length=0; floaters.length=0;
+  contracts=[]; totalDeliv=0; trees=[]; clouds=[]; gameTime=0;
   money=500; xp=0; level=1; selected=null; trainSeq=1;
 
   const M=200; // margem
@@ -382,6 +426,15 @@ function genScenario(seed){
     if(type==='industria') st.produce = pick(['madeira','minerio','bens']);
     stations.push(st);
   }
+  // decoração: árvores espalhadas e nuvens à deriva
+  for(let i=0;i<55;i++){ let p=null,tk=0;
+    while(tk++<40){ const c={x:rnd(60,MAP_W-60), y:rnd(60,MAP_H-60)};
+      if(obstacles.some(o=>dist(c,o)<o.r+26)) continue;
+      if(stations.some(s=>dist(c,s)<85)) continue; p=c; break; }
+    if(p) trees.push({x:p.x,y:p.y,s:rnd(.7,1.4)});
+  }
+  for(let i=0;i<7;i++) clouds.push({x:rnd(0,MAP_W), y:rnd(0,MAP_H), vx:rnd(6,15), s:rnd(.8,1.9)});
+  fillContracts();
   fitCamera();
   updateHUD(); renderPanel(); renderTech();
 }
@@ -424,7 +477,7 @@ function buildTrack(a,b){
   if(info.ci.lake && level<2){ toast('🔒 Precisa de Nível 2 (Pontes) para cruzar lagos.'); Audio.error(); return false; }
   if(money<info.cost){ toast('💰 Dinheiro insuficiente ('+info.cost+').'); Audio.error(); return false; }
   money-=info.cost;
-  const e={ a,b, length:dist(a,b), trains:[], signals:false,
+  const e={ a,b, length:dist(a,b), cost:info.cost, trains:[], signals:false,
             bridge:info.ci.lake, tunnel:info.ci.mountain, cong:0 };
   edges.push(e);
   Audio.snap();
@@ -440,7 +493,7 @@ function buildTrack(a,b){
 function newTrain(edge){
   if(money<COST.train){ toast('💰 Dinheiro insuficiente para um trem.'); Audio.error(); return; }
   money-=COST.train;
-  const tr={ id:trainSeq++, edge, t:0, dir:1, loco:0, wagPass:1, wagCargo:1, heavy:0,
+  const tr={ id:trainSeq++, edge, t:0, dir:1, loco:0, invested:COST.train, wagPass:1, wagCargo:1, heavy:0,
              load:{}, state:'moving', dwellT:0, smoke:0 };
   trains.push(tr); edge.trains.push(tr);
   Audio.whistle();
@@ -463,7 +516,9 @@ function arriveTrain(tr, node){
     if(accepts.includes(k)){
       const amt=tr.load[k]; const d=tr.edge.length;
       const gain=Math.round(amt*RES[k].val*(1+d/900));
-      earned+=gain; xpGain+=amt; delete tr.load[k];
+      earned+=gain; xpGain+=amt; totalDeliv+=amt;
+      for(const c of contracts){ if(c.res===k && c.targetId===node.id) c.progress=Math.min(c.amount, c.progress+amt); }
+      delete tr.load[k];
     }
   }
   if(earned>0){
@@ -471,6 +526,7 @@ function arriveTrain(tr, node){
     floaters.push({x:node.x,y:node.y-46,vy:-26,life:1.3,max:1.3,txt:'+'+earned,c:'#ffe14d'});
     for(let i=0;i<8;i++){ particles.push({x:node.x,y:node.y-20,vx:rnd(-40,40),vy:rnd(-120,-40),life:.7,max:.7,r:5,c:'#ffe14d',g:220}); }
     Audio.coins(3);
+    checkContracts();
   }
   // carrega para o outro extremo
   const other = node===tr.edge.a ? tr.edge.b : tr.edge.a;
@@ -570,6 +626,8 @@ let last=performance.now();
 function loop(now){
   const dt=Math.min((now-last)/1000, 1/20); last=now;
   if(!paused){
+    gameTime+=dt;
+    for(const c of clouds){ c.x+=c.vx*dt; if(c.x>MAP_W+260) c.x=-260; }
     updateStations(dt);
     for(const tr of trains) updateTrain(tr,dt);
     updateFx(dt);
@@ -594,12 +652,14 @@ function render(){
 
   drawGround();
   drawObstacles();
+  drawTrees();
   drawEdges();
   drawBuildPreview();
   drawStations();
   drawTrains();
   drawParticles();
   drawFloaters();
+  drawClouds();
 
   ctx.restore();
 }
@@ -622,7 +682,9 @@ function drawObstacles(){
     ctx.fillStyle='#1f6fb0'; ctx.beginPath(); ctx.arc(o.x,o.y,o.r,0,7); ctx.fill();
   }
   for(const o of obstacles){ if(o.type!=='lake') continue;
-    ctx.fillStyle='rgba(120,200,255,.35)'; ctx.beginPath(); ctx.arc(o.x-o.r*0.25,o.y-o.r*0.28,o.r*0.5,0,7); ctx.fill();
+    const sh=Math.sin(gameTime*1.1 + o.x*0.013 + o.y*0.007); // brilho ondulante da água
+    ctx.fillStyle='rgba(120,200,255,'+(0.28+0.09*sh).toFixed(3)+')';
+    ctx.beginPath(); ctx.arc(o.x-o.r*0.25+sh*3, o.y-o.r*0.28, o.r*0.5,0,7); ctx.fill();
   }
   // montanhas
   for(const o of obstacles){ if(o.type!=='mountain') continue;
@@ -708,10 +770,16 @@ function drawStations(){
     // estoque produzido
     if(s.produce && s.stock>0){
       const r=RES[s.produce];
+      const full = s.stock>=STYPE[s.type].cap; // produção desperdiçada!
       ctx.font='bold 16px Segoe UI'; ctx.textAlign='left';
-      const t=r.ico+' '+s.stock; const w=ctx.measureText(t).width+14;
-      ctx.fillStyle='rgba(10,16,28,.8)'; roundRect(s.x+R-6,s.y-R-20,w,24,7); ctx.fill();
-      ctx.fillStyle=r.cor; ctx.textBaseline='middle'; ctx.fillText(t,s.x+R+2,s.y-R-7);
+      const t=(full?'❗':'')+r.ico+' '+s.stock; const w=ctx.measureText(t).width+14;
+      ctx.fillStyle= full? 'rgba(120,26,26,.88)' : 'rgba(10,16,28,.8)';
+      roundRect(s.x+R-6,s.y-R-20,w,24,7); ctx.fill();
+      ctx.fillStyle= full? '#ffb3b3' : r.cor; ctx.textBaseline='middle'; ctx.fillText(t,s.x+R+2,s.y-R-7);
+      if(full){
+        ctx.strokeStyle='rgba(255,90,90,'+(0.35+0.3*Math.sin(gameTime*5)).toFixed(3)+')';
+        ctx.lineWidth=4; ctx.beginPath(); ctx.arc(s.x,s.y,R+6,0,7); ctx.stroke();
+      }
     }
   }
 }
@@ -800,6 +868,28 @@ function drawFloaters(){
     ctx.font='bold 26px Segoe UI'; ctx.fillStyle='rgba(0,0,0,.5)'; ctx.fillText(f.txt,f.x+1,f.y+1);
     ctx.fillStyle=f.c; ctx.fillText(f.txt,f.x,f.y); }
   ctx.globalAlpha=1;
+}
+function drawTrees(){
+  for(const t of trees){ const s=t.s;
+    ctx.fillStyle='rgba(0,0,0,.18)'; ctx.beginPath(); ctx.ellipse(t.x+2*s,t.y+12*s,8*s,3*s,0,0,7); ctx.fill();
+    ctx.fillStyle='#5a3d20'; ctx.fillRect(t.x-1.5*s,t.y+4*s,3*s,8*s);
+    ctx.fillStyle='#2f7a3d';
+    ctx.beginPath(); ctx.moveTo(t.x,t.y-14*s); ctx.lineTo(t.x-8*s,t.y+6*s); ctx.lineTo(t.x+8*s,t.y+6*s); ctx.closePath(); ctx.fill();
+    ctx.fillStyle='#3f9a4f';
+    ctx.beginPath(); ctx.moveTo(t.x,t.y-16*s); ctx.lineTo(t.x-6*s,t.y-1*s); ctx.lineTo(t.x+6*s,t.y-1*s); ctx.closePath(); ctx.fill();
+  }
+}
+function drawClouds(){
+  ctx.save();
+  for(const c of clouds){
+    ctx.globalAlpha=.12; ctx.fillStyle='#fff';
+    ctx.beginPath();
+    ctx.ellipse(c.x,c.y,90*c.s,26*c.s,0,0,7);
+    ctx.ellipse(c.x+52*c.s,c.y+8*c.s,60*c.s,20*c.s,0,0,7);
+    ctx.ellipse(c.x-56*c.s,c.y+10*c.s,55*c.s,18*c.s,0,0,7);
+    ctx.fill();
+  }
+  ctx.globalAlpha=1; ctx.restore();
 }
 function roundRect(x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y);
   ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
@@ -899,7 +989,7 @@ function endPointer(e){
     drag=null;
   }
   if(tapStart && e.pointerId===primaryId){
-    if(!tapStart.moved) doSelectAt(tapStart.world);
+    if(!tapStart.moved){ if(tool==='demolish') demolishAt(tapStart.world); else doSelectAt(tapStart.world); }
     tapStart=null;
   }
   if(pointers.size===0) primaryId=null;
@@ -918,8 +1008,10 @@ canvas.addEventListener('wheel', e=>{
 },{passive:false});
 window.addEventListener('keydown', e=>{
   if(e.code==='KeyB'){ setTool('build'); }
+  else if(e.code==='KeyX'){ setTool('demolish'); }
   else if(e.code==='KeyV'||e.code==='Escape'){ setTool('select'); drag=null; }
-  else if(e.code==='Space'){ e.preventDefault(); paused=!paused; toast(paused?'⏸️ Pausado':'▶️ Rodando'); }
+  else if(e.code==='Space'){ e.preventDefault(); paused=!paused;
+    $('pauseBtn').textContent=paused?'▶️':'⏸️'; toast(paused?'⏸️ Pausado':'▶️ Rodando'); }
 });
 
 /* ==========================================================================
@@ -938,6 +1030,7 @@ function updateHUD(){
   $('moneyTxt').textContent=Math.floor(money);
   $('lvlTxt').textContent=level;
   $('trainsTxt').textContent=trains.length;
+  $('delivTxt').textContent=totalDeliv;
   const need=XP_NEED[level]||99999; const prev=XP_NEED[level-1]||0;
   const pct=level>=3?100:clamp((xp-prev)/(need-prev)*100,0,100);
   $('xpbar').style.width=pct+'%';
@@ -987,11 +1080,9 @@ function renderPanel(){
 function e_name(tr){ return tr.edge.a.name+' ↔ '+tr.edge.b.name; }
 function trainCardHTML(tr, big){
   const l=LOCO[tr.loco];
-  const canUpLoco = tr.loco<level-0 && tr.loco<2 && (tr.loco+1<=level-1) ;
   const nextLoco = tr.loco<2 ? LOCO[tr.loco+1] : null;
   const upCost = nextLoco? COST.locoUp[tr.loco+1] : 0;
-  const locoUnlocked = nextLoco ? (tr.loco+1===2 ? level>=1 : true) && (tr.loco+1===2? level>=1: level>=3? true:false) : false;
-  // regra simples: Diesel exige nível>=2? Vamos: Diesel(idx1) exige nível>=2, Elétrica(idx2) exige nível>=3
+  // Diesel (idx1) exige nível>=2 · Elétrica (idx2) exige nível>=3
   const nextIdx=tr.loco+1;
   const reqLvl = nextIdx===1?2 : nextIdx===2?3 : 99;
   const canLoco = nextLoco && level>=reqLvl && money>=upCost;
@@ -1004,7 +1095,9 @@ function trainCardHTML(tr, big){
   h+=`<div class="row"><button class="mini" onclick="ACT.addWagon('${tr.id}','heavy')" ${(!heavyReq||money<COST.wagonHeavy)?'disabled':''}>➕🏋️ ${heavyReq?money$(COST.wagonHeavy):'🔒N2'}</button>`;
   if(nextLoco) h+=`<button class="mini" onclick="ACT.upLoco('${tr.id}')" ${!canLoco?'disabled':''}>${nextLoco.em} ${level>=reqLvl?money$(upCost):'🔒N'+reqLvl}</button>`;
   else h+=`<button class="mini" disabled>⚡ máx.</button>`;
-  h+=`</div></div>`;
+  h+=`</div>`;
+  h+=`<div class="row" style="margin-bottom:0"><button class="mini" onclick="ACT.sellTrain('${tr.id}')">💸 Vender trem · +${money$(Math.round(tr.invested*0.5))}</button></div>`;
+  h+=`</div>`;
   return h;
 }
 
@@ -1014,16 +1107,87 @@ const ACT = {
   signals(){ if(selected&&selected.kind==='edge'){ const e=selected.edge;
       if(level<3||e.signals||money<COST.signals) return; money-=COST.signals; e.signals=true; Audio.snap(); toast('🚦 Sinais instalados — menos congestionamento!'); renderPanel(); updateHUD(); } },
   addWagon(id,kind){ const tr=trains.find(t=>t.id==id); if(!tr) return;
-    if(kind==='pass'){ if(money<COST.wagonPass) return; money-=COST.wagonPass; tr.wagPass++; }
-    else if(kind==='cargo'){ if(money<COST.wagonCargo) return; money-=COST.wagonCargo; tr.wagCargo++; }
-    else if(kind==='heavy'){ if(level<2||money<COST.wagonHeavy) return; money-=COST.wagonHeavy; tr.heavy++; }
+    if(kind==='pass'){ if(money<COST.wagonPass) return; money-=COST.wagonPass; tr.invested+=COST.wagonPass; tr.wagPass++; }
+    else if(kind==='cargo'){ if(money<COST.wagonCargo) return; money-=COST.wagonCargo; tr.invested+=COST.wagonCargo; tr.wagCargo++; }
+    else if(kind==='heavy'){ if(level<2||money<COST.wagonHeavy) return; money-=COST.wagonHeavy; tr.invested+=COST.wagonHeavy; tr.heavy++; }
     Audio.snap(); renderPanel(); updateHUD(); },
   upLoco(id){ const tr=trains.find(t=>t.id==id); if(!tr||tr.loco>=2) return;
     const nextIdx=tr.loco+1; const reqLvl=nextIdx===1?2:3; const cost=COST.locoUp[nextIdx];
-    if(level<reqLvl||money<cost) return; money-=cost; tr.loco=nextIdx; Audio.whistle();
+    if(level<reqLvl||money<cost) return; money-=cost; tr.invested+=cost; tr.loco=nextIdx; Audio.whistle();
     toast('⬆️ Locomotiva '+LOCO[tr.loco].nome+'!'); renderPanel(); updateHUD(); },
-  selectEdgeOfTrain(){ if(selected&&selected.kind==='train') selectEdge(selected.train.edge); }
+  selectEdgeOfTrain(){ if(selected&&selected.kind==='train') selectEdge(selected.train.edge); },
+  sellTrain(id){ const tr=trains.find(t=>t.id==id); if(!tr) return;
+    const refund=Math.round(tr.invested*0.5);
+    const e=tr.edge;
+    e.trains.splice(e.trains.indexOf(tr),1);
+    trains.splice(trains.indexOf(tr),1);
+    for(const s of stations) if(s.occupant===tr) s.occupant=null;
+    money+=refund; Audio.coins(4);
+    toast('💸 Trem vendido · +R$'+refund);
+    if(selected&&selected.kind==='train'&&selected.train===tr) selectEdge(e); else renderPanel();
+    updateHUD(); }
 };
+
+/* ---------------- Demolição de trilhos ---------------- */
+function demolishAt(w){
+  const ed=edgeAt(w);
+  if(!ed){ toast('Toque num trilho para demoli-lo.'); return; }
+  if(ed.trains.length){ toast('🚫 Venda os trens desta linha primeiro.'); Audio.error(); return; }
+  const refund=Math.round((ed.cost||0)*0.5);
+  edges.splice(edges.indexOf(ed),1);
+  money+=refund;
+  if(selected&&selected.kind==='edge'&&selected.edge===ed) clearSelection();
+  Audio.demolish();
+  toast('🧨 Trilho demolido · +R$'+refund);
+  updateHUD();
+}
+
+/* ---------------- Contratos (missões procedurais) ---------------- */
+function genContract(){
+  const producers=stations.filter(s=>s.produce);
+  if(!producers.length) return null;
+  const prod=pick(producers); const res=prod.produce;
+  const targets=stations.filter(s=>s!==prod && STYPE[s.type].aceita.includes(res));
+  if(!targets.length) return null;
+  const t=pick(targets);
+  const amount = res==='passageiros'? rndi(14,26) : rndi(8,16);
+  const reward = Math.round(amount*RES[res].val*2.5 + 120);
+  return { res, amount, targetId:t.id, reward, xpB:amount, progress:0 };
+}
+function fillContracts(){
+  let g=0;
+  while(contracts.length<3 && g++<24){
+    const c=genContract();
+    if(c && !contracts.some(o=>o.res===c.res&&o.targetId===c.targetId)) contracts.push(c);
+  }
+  renderContracts();
+}
+function checkContracts(){
+  let done=false;
+  for(let i=contracts.length-1;i>=0;i--){ const c=contracts[i];
+    if(c.progress>=c.amount){
+      money+=c.reward; addXP(c.xpB);
+      toast('📜 Contrato concluído! +R$'+c.reward+' · +'+c.xpB+' XP', 2600);
+      Audio.contract();
+      contracts.splice(i,1); done=true;
+    }
+  }
+  if(contracts.length<3) fillContracts(); else renderContracts();
+  if(done) updateHUD();
+}
+function renderContracts(){
+  const el=$('contractsBody'); if(!el) return;
+  if(!contracts.length){ el.innerHTML='<div class="hint">Sem contratos no momento.</div>'; return; }
+  let h='';
+  for(const c of contracts){
+    const t=stations.find(s=>s.id===c.targetId); if(!t) continue;
+    const pct=Math.round(clamp(c.progress/c.amount,0,1)*100);
+    h+=`<div class="contract"><div class="ct">${RES[c.res].ico} Entregar <b>${c.amount}× ${RES[c.res].nome}</b> em <b>${t.name}</b></div>
+        <div class="cbar"><div style="width:${pct}%"></div></div>
+        <div class="cr">${c.progress}/${c.amount} · 💰 R$${c.reward} · ⭐ ${c.xpB} XP</div></div>`;
+  }
+  el.innerHTML=h;
+}
 
 function renderTech(){
   const tiers=[
@@ -1044,9 +1208,12 @@ function renderTech(){
 function setTool(t){ tool=t; drag=null;
   $('toolBuild').classList.toggle('active',t==='build');
   $('toolSelect').classList.toggle('active',t==='select');
-  canvas.style.cursor = t==='build'?'crosshair':'default';
+  $('toolDemolish').classList.toggle('active',t==='demolish');
+  canvas.style.cursor = t==='build'?'crosshair': t==='demolish'?'not-allowed':'default';
   $('buildHint').innerHTML = t==='build'
     ? 'Modo <b>construção</b>: arraste de uma estação até outra para criar a ferrovia.'
+    : t==='demolish'
+    ? 'Modo <b>demolir</b>: toque num trilho <b>sem trens</b> para removê-lo (recebe 50% de volta).'
     : 'Modo <b>seleção</b>: clique numa ferrovia ou trem para gerenciar.';
 }
 
@@ -1059,6 +1226,10 @@ function toast(msg,dur){ const el=$('toast'); el.textContent=msg; el.classList.a
    ========================================================================== */
 $('toolBuild').addEventListener('click',()=>{ Audio.init(); setTool('build'); });
 $('toolSelect').addEventListener('click',()=>{ Audio.init(); setTool('select'); });
+$('toolDemolish').addEventListener('click',()=>{ Audio.init(); setTool('demolish'); });
+$('pauseBtn').addEventListener('click',()=>{ Audio.init(); paused=!paused;
+  $('pauseBtn').textContent=paused?'▶️':'⏸️'; toast(paused?'⏸️ Pausado':'▶️ Rodando'); });
+$('sndBtn').addEventListener('click',()=>{ const m=Audio.toggleMute(); $('sndBtn').textContent=m?'🔇':'🔊'; });
 $('newBtn').addEventListener('click',()=>{ Audio.init(); genScenario((Math.random()*1e9)|0); setTool('build'); toast('🎲 Novo cenário gerado!'); });
 $('helpBtn').addEventListener('click',()=>$('modal').classList.remove('hidden'));
 $('startBtn').addEventListener('click',()=>{ Audio.init(); $('modal').classList.add('hidden'); setTool('build'); });
