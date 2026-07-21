@@ -1,0 +1,1049 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>O Jardim Protetor 🌻</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; }
+  body {
+    background: radial-gradient(circle at 50% 30%, #2e7d32, #1b4d1e 75%);
+    font-family: 'Trebuchet MS', 'Comic Sans MS', Verdana, sans-serif;
+    min-height: 100vh;
+    display: flex; align-items: center; justify-content: center;
+    color: #fff;
+  }
+  #wrap { display: flex; flex-direction: column; gap: 8px; padding: 10px; }
+  /* ---------- HUD superior ---------- */
+  #hud {
+    display: flex; align-items: center; gap: 14px;
+    background: linear-gradient(180deg, #4e342e, #3e2723);
+    border: 3px solid #6d4c41; border-radius: 14px;
+    padding: 8px 16px;
+    box-shadow: 0 4px 10px rgba(0,0,0,.4);
+  }
+  #hud h1 {
+    font-size: 20px; margin-right: auto; letter-spacing: .5px;
+    color: #ffe082; text-shadow: 2px 2px 0 #00000055;
+  }
+  .stat {
+    display: flex; align-items: center; gap: 6px;
+    background: #00000038; border-radius: 10px; padding: 5px 12px;
+    font-size: 18px; font-weight: bold; min-width: 92px; justify-content: center;
+  }
+  .stat.flash { animation: flash .4s; }
+  @keyframes flash { 0%{transform:scale(1.25); color:#ff5252;} 100%{transform:scale(1);} }
+  #main { display: flex; gap: 8px; }
+  canvas#game {
+    border: 4px solid #6d4c41; border-radius: 12px;
+    background: #7ec850; cursor: crosshair; display: block;
+    box-shadow: 0 6px 16px rgba(0,0,0,.45);
+  }
+  /* ---------- Barra lateral ---------- */
+  #sidebar {
+    width: 176px; display: flex; flex-direction: column; gap: 8px;
+    background: linear-gradient(180deg, #4e342e, #3e2723);
+    border: 3px solid #6d4c41; border-radius: 14px; padding: 10px;
+    box-shadow: 0 4px 10px rgba(0,0,0,.4);
+  }
+  #sidebar h2 { font-size: 14px; text-align: center; color: #ffe082; }
+  .card {
+    display: flex; align-items: center; gap: 8px;
+    background: #5d4037; border: 3px solid #795548; border-radius: 12px;
+    padding: 6px; cursor: pointer; transition: transform .1s, border-color .1s;
+  }
+  .card:hover { transform: scale(1.04); border-color: #ffe082; }
+  .card.selected { border-color: #fff176; background: #6d5041; box-shadow: 0 0 12px #ffe08288; }
+  .card.locked { opacity: .45; cursor: not-allowed; }
+  .card.locked:hover { transform: none; border-color: #795548; }
+  .card canvas { background: #4a332b; border-radius: 8px; flex-shrink: 0; }
+  .card .info { display: flex; flex-direction: column; gap: 2px; }
+  .card .nome { font-size: 12.5px; font-weight: bold; line-height: 1.1; }
+  .card .custo { font-size: 13px; color: #ffe082; font-weight: bold; }
+  #waveBtn {
+    margin-top: auto;
+    background: linear-gradient(180deg, #8bc34a, #558b2f);
+    border: 3px solid #33691e; border-radius: 12px;
+    color: #fff; font-family: inherit; font-size: 15px; font-weight: bold;
+    padding: 12px 6px; cursor: pointer; text-shadow: 1px 1px 0 #00000066;
+    transition: transform .1s;
+  }
+  #waveBtn:hover:not(:disabled) { transform: scale(1.05); }
+  #waveBtn:disabled { filter: grayscale(.7) brightness(.8); cursor: default; }
+  #speedBtn {
+    background: #00000038; border: 2px solid #795548; border-radius: 10px;
+    color: #ffe082; font-family: inherit; font-size: 13px; font-weight: bold;
+    padding: 6px; cursor: pointer;
+  }
+  #speedBtn:hover { border-color: #ffe082; }
+  #hint { font-size: 11px; text-align: center; color: #d7ccc8; line-height: 1.35; }
+  /* ---------- Overlay (menu / fim de jogo) ---------- */
+  #overlay {
+    position: fixed; inset: 0; background: rgba(15, 40, 15, .82);
+    display: flex; align-items: center; justify-content: center; z-index: 10;
+  }
+  #overlay.hidden { display: none; }
+  #panel {
+    background: linear-gradient(180deg, #4e342e, #3e2723);
+    border: 4px solid #ffe082; border-radius: 20px;
+    padding: 30px 40px; text-align: center; max-width: 460px;
+    box-shadow: 0 10px 40px rgba(0,0,0,.6);
+  }
+  #panel h2 { font-size: 30px; color: #ffe082; margin-bottom: 10px; text-shadow: 2px 2px 0 #00000066; }
+  #panel p { font-size: 15px; line-height: 1.55; margin-bottom: 8px; color: #efebe9; }
+  #panel .emoji { font-size: 46px; margin-bottom: 6px; }
+  #panel button {
+    margin-top: 14px;
+    background: linear-gradient(180deg, #ffca28, #f57f17);
+    border: 3px solid #e65100; border-radius: 14px;
+    color: #fff; font-family: inherit; font-size: 20px; font-weight: bold;
+    padding: 12px 34px; cursor: pointer; text-shadow: 1px 1px 0 #00000055;
+    transition: transform .1s;
+  }
+  #panel button:hover { transform: scale(1.07); }
+</style>
+</head>
+<body>
+
+<div id="wrap">
+  <div id="hud">
+    <h1>🌻 O Jardim Protetor</h1>
+    <div class="stat" id="statWave">🐞 Onda <span id="waveTxt">0/10</span></div>
+    <div class="stat" id="statSun">☀️ <span id="sunTxt">150</span></div>
+    <div class="stat" id="statLives">❤️ <span id="livesTxt">10</span></div>
+  </div>
+  <div id="main">
+    <canvas id="game" width="780" height="580"></canvas>
+    <div id="sidebar">
+      <h2>🌱 Plantas Defensoras</h2>
+      <div class="card" id="card-pea" title="Atira sementes rápidas no inseto mais avançado.">
+        <canvas width="52" height="52"></canvas>
+        <div class="info"><span class="nome">Lança-Ervilha</span><span class="custo">☀️ 50</span></div>
+      </div>
+      <div class="card" id="card-ice" title="Raios congelantes que desaceleram os insetos.">
+        <canvas width="52" height="52"></canvas>
+        <div class="info"><span class="nome">Flor de Gelo</span><span class="custo">☀️ 75</span></div>
+      </div>
+      <div class="card" id="card-cactus" title="Espinhos lentos que explodem causando dano em área.">
+        <canvas width="52" height="52"></canvas>
+        <div class="info"><span class="nome">Cacto Canhão</span><span class="custo">☀️ 120</span></div>
+      </div>
+      <div id="hint">Clique numa planta e depois na grama para plantar.<br>Botão direito cancela.</div>
+      <button id="speedBtn">⏩ Velocidade: 1x</button>
+      <button id="waveBtn">▶ Iniciar Onda 1</button>
+    </div>
+  </div>
+</div>
+
+<div id="overlay">
+  <div id="panel">
+    <div class="emoji">🌻🐜🐝</div>
+    <h2>O Jardim Protetor</h2>
+    <p>Os insetos famintos querem chegar ao <b>piquenique</b>!<br>
+       Plante defensoras ao longo da trilha para detê-los.</p>
+    <p>🌱 <b>Lança-Ervilha</b> — atira sementes velozes.<br>
+       ❄️ <b>Flor de Gelo</b> — congela e desacelera.<br>
+       🌵 <b>Cacto Canhão</b> — explosões em área!</p>
+    <p>Sobreviva às <b>10 ondas</b> sem perder as 10 vidas do jardim. Boa sorte!</p>
+    <button id="startBtn">🌼 Jogar!</button>
+  </div>
+</div>
+
+<script>
+'use strict';
+/* =====================================================================
+   O JARDIM PROTETOR — Tower Defense casual em um único arquivo
+   ===================================================================== */
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+const W = canvas.width, H = canvas.height;
+const MAX_WAVE = 10;
+
+/* ---------------- Trilha (caminho dos insetos) ---------------- */
+const PATH = [
+  {x:-40,y:110},{x:190,y:110},{x:190,y:290},{x:430,y:290},{x:430,y:120},
+  {x:630,y:120},{x:630,y:400},{x:360,y:400},{x:360,y:510},{x:700,y:510}
+];
+const PICNIC = {x:706, y:508};
+const PATH_HALF = 24;          // meia largura da trilha
+const TOWER_R = 21;            // raio visual/colisão das plantas
+
+/* ---------------- Definição das torres ---------------- */
+const TOWER_TYPES = {
+  pea:    { nome:'Lança-Ervilha', custo:50,  range:130, cd:0.55, dmg:12, cor:'#66bb6a' },
+  ice:    { nome:'Flor de Gelo',  custo:75,  range:110, cd:1.10, dmg:6,  slowDur:2.5, slowFactor:0.45, cor:'#4fc3f7' },
+  cactus: { nome:'Cacto Canhão',  custo:120, range:150, cd:1.90, dmg:34, splash:62, projSpeed:150, cor:'#2e7d32' }
+};
+
+/* ---------------- Definição dos inimigos ---------------- */
+const ENEMY_TYPES = {
+  ant:    { nome:'Formiga Operária',    hp:30,  speed:70,  r:10, reward:8,  cor:'#8d4a2f' },
+  beetle: { nome:'Besouro Casca-Grossa', hp:130, speed:32,  r:14, reward:20, cor:'#455a64' },
+  bee:    { nome:'Abelha Veloz',        hp:40,  speed:115, r:10, reward:12, cor:'#fdd835' }
+};
+
+/* ---------------- Estado do jogo ---------------- */
+let sun, lives, wave, gameOver, victory;
+let towers, enemies, projectiles, effects, particles, floaters;
+let waveActive, spawnQueue, waveClock;
+let selectedType = null, hoverTower = null;
+let mouse = { x:-999, y:-999, inside:false };
+let timeScale = 1, lastTime = 0, clock = 0;
+let running = false;
+
+function resetGame(){
+  sun = 150; lives = 10; wave = 0;
+  gameOver = false; victory = false;
+  towers = []; enemies = []; projectiles = [];
+  effects = []; particles = []; floaters = [];
+  waveActive = false; spawnQueue = []; waveClock = 0;
+  selectedType = null;
+  updateHUD();
+  waveBtn.disabled = false;
+  waveBtn.textContent = '▶ Iniciar Onda 1';
+}
+
+/* =====================================================================
+   ÁUDIO — Web Audio API (sons 100% gerados por código)
+   ===================================================================== */
+let actx = null;
+function audio(){
+  if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+  if (actx.state === 'suspended') actx.resume();
+  return actx;
+}
+function tone(freq, dur, type, vol, slideTo, delay = 0){
+  try {
+    const a = audio(), t0 = a.currentTime + delay;
+    const o = a.createOscillator(), g = a.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, t0);
+    if (slideTo) o.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), t0 + dur);
+    g.gain.setValueAtTime(vol, t0);
+    g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+    o.connect(g).connect(a.destination);
+    o.start(t0); o.stop(t0 + dur + 0.02);
+  } catch(e){}
+}
+function noiseBurst(dur, vol, filterFreq, filterType = 'lowpass'){
+  try {
+    const a = audio(), t0 = a.currentTime;
+    const len = Math.max(1, (dur * a.sampleRate) | 0);
+    const buf = a.createBuffer(1, len, a.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    const src = a.createBufferSource(); src.buffer = buf;
+    const f = a.createBiquadFilter(); f.type = filterType; f.frequency.value = filterFreq;
+    const g = a.createGain();
+    g.gain.setValueAtTime(vol, t0);
+    g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+    src.connect(f).connect(g).connect(a.destination);
+    src.start(t0);
+  } catch(e){}
+}
+const sfx = {
+  plop(){ tone(330, .12, 'sine', .28, 130); tone(660, .06, 'sine', .1, 330, .02); },
+  shoot(){ tone(640, .07, 'square', .07, 220); },
+  freeze(){ tone(1400, .25, 'sine', .1, 500); tone(1800, .18, 'sine', .06, 700, .04); },
+  splat(){ noiseBurst(.14, .22, 900); tone(190, .12, 'sine', .18, 70); },
+  boom(){ noiseBurst(.3, .3, 420); tone(120, .28, 'sawtooth', .16, 40); },
+  hurt(){ tone(300, .3, 'sawtooth', .16, 90); },
+  waveStart(){ tone(392, .12, 'triangle', .16); tone(523, .14, 'triangle', .16, null, .12); },
+  coin(){ tone(880, .07, 'square', .06, null); tone(1175, .1, 'square', .06, null, .06); },
+  error(){ tone(180, .15, 'square', .1, 120); },
+  win(){ [523,659,784,1047].forEach((f,i)=> tone(f, .22, 'triangle', .16, null, i*.14)); },
+  lose(){ [392,330,262,196].forEach((f,i)=> tone(f, .28, 'triangle', .16, null, i*.18)); }
+};
+
+/* =====================================================================
+   FUNDO — pré-renderizado (grama, flores, trilha, piquenique)
+   ===================================================================== */
+const bgCanvas = document.createElement('canvas');
+bgCanvas.width = W; bgCanvas.height = H;
+(function paintBackground(){
+  const g = bgCanvas.getContext('2d');
+  const grad = g.createLinearGradient(0, 0, 0, H);
+  grad.addColorStop(0, '#8bd45c'); grad.addColorStop(1, '#5fae3a');
+  g.fillStyle = grad; g.fillRect(0, 0, W, H);
+  // manchas de grama
+  for (let i = 0; i < 70; i++){
+    g.fillStyle = Math.random() < .5 ? 'rgba(255,255,255,0.05)' : 'rgba(0,60,0,0.06)';
+    g.beginPath();
+    g.ellipse(Math.random()*W, Math.random()*H, 20+Math.random()*45, 12+Math.random()*22, Math.random()*Math.PI, 0, 7);
+    g.fill();
+  }
+  // tufos de grama
+  g.strokeStyle = 'rgba(30,90,25,0.35)'; g.lineWidth = 2;
+  for (let i = 0; i < 130; i++){
+    const x = Math.random()*W, y = Math.random()*H;
+    g.beginPath();
+    g.moveTo(x, y); g.lineTo(x-3, y-7);
+    g.moveTo(x, y); g.lineTo(x+1, y-9);
+    g.moveTo(x, y); g.lineTo(x+4, y-6);
+    g.stroke();
+  }
+  // florzinhas decorativas
+  const cores = ['#f48fb1','#ffee58','#ce93d8','#ffab91','#fff'];
+  for (let i = 0; i < 26; i++){
+    const x = Math.random()*W, y = Math.random()*H, r = 3+Math.random()*2;
+    g.fillStyle = cores[(Math.random()*cores.length)|0];
+    for (let p = 0; p < 5; p++){
+      const a = p/5*Math.PI*2;
+      g.beginPath(); g.arc(x+Math.cos(a)*r, y+Math.sin(a)*r, r*.8, 0, 7); g.fill();
+    }
+    g.fillStyle = '#fbc02d';
+    g.beginPath(); g.arc(x, y, r*.7, 0, 7); g.fill();
+  }
+  // trilha de terra
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  const trace = () => {
+    g.beginPath();
+    g.moveTo(PATH[0].x, PATH[0].y);
+    for (let i = 1; i < PATH.length; i++) g.lineTo(PATH[i].x, PATH[i].y);
+    g.stroke();
+  };
+  g.strokeStyle = '#a8794a'; g.lineWidth = PATH_HALF*2 + 8; trace();
+  g.strokeStyle = '#deb377'; g.lineWidth = PATH_HALF*2; trace();
+  g.strokeStyle = 'rgba(255,255,255,0.35)'; g.lineWidth = 3;
+  g.setLineDash([2, 26]); trace(); g.setLineDash([]);
+  // pedrinhas na trilha
+  g.fillStyle = 'rgba(140,100,60,0.5)';
+  for (let i = 1; i < PATH.length; i++){
+    const a = PATH[i-1], b = PATH[i], seg = Math.hypot(b.x-a.x, b.y-a.y);
+    for (let s = 0; s < seg/60; s++){
+      const t = Math.random(), off = (Math.random()-.5)*PATH_HALF*1.2;
+      const nx = -(b.y-a.y)/seg, ny = (b.x-a.x)/seg;
+      g.beginPath();
+      g.arc(a.x+(b.x-a.x)*t+nx*off, a.y+(b.y-a.y)*t+ny*off, 1.5+Math.random()*2, 0, 7);
+      g.fill();
+    }
+  }
+  // ---- piquenique (objetivo) ----
+  g.save();
+  g.translate(PICNIC.x, PICNIC.y);
+  g.rotate(-0.08);
+  g.fillStyle = '#e53935';
+  g.fillRect(-42, -38, 84, 76);
+  g.fillStyle = 'rgba(255,255,255,0.9)';
+  for (let ix = 0; ix < 6; ix++)
+    for (let iy = 0; iy < 6; iy++)
+      if ((ix+iy) % 2 === 0) g.fillRect(-42+ix*14, -38+iy*12.7, 14, 12.7);
+  g.strokeStyle = '#b71c1c'; g.lineWidth = 3;
+  g.strokeRect(-42, -38, 84, 76);
+  // cesta
+  g.fillStyle = '#8d6e63';
+  g.beginPath(); g.roundRect(-16, -12, 32, 22, 5); g.fill();
+  g.strokeStyle = '#5d4037'; g.lineWidth = 2;
+  g.beginPath(); g.roundRect(-16, -12, 32, 22, 5); g.stroke();
+  g.beginPath(); g.arc(0, -12, 12, Math.PI, 0); g.stroke();
+  // frutas
+  g.fillStyle = '#d32f2f'; g.beginPath(); g.arc(-6, -14, 5, 0, 7); g.fill();
+  g.fillStyle = '#7cb342'; g.beginPath(); g.arc(4, -16, 5, 0, 7); g.fill();
+  g.restore();
+})();
+
+/* =====================================================================
+   GEOMETRIA
+   ===================================================================== */
+function distToSegment(px, py, ax, ay, bx, by){
+  const dx = bx-ax, dy = by-ay;
+  const len2 = dx*dx + dy*dy;
+  let t = len2 ? ((px-ax)*dx + (py-ay)*dy) / len2 : 0;
+  t = Math.max(0, Math.min(1, t));
+  return Math.hypot(px - (ax+dx*t), py - (ay+dy*t));
+}
+function canPlace(x, y){
+  if (x < 28 || x > W-28 || y < 28 || y > H-28) return false;
+  for (let i = 1; i < PATH.length; i++)
+    if (distToSegment(x, y, PATH[i-1].x, PATH[i-1].y, PATH[i].x, PATH[i].y) < PATH_HALF + TOWER_R + 4) return false;
+  if (Math.hypot(x-PICNIC.x, y-PICNIC.y) < 78) return false;
+  for (const t of towers)
+    if (Math.hypot(x-t.x, y-t.y) < TOWER_R*2 + 4) return false;
+  return true;
+}
+
+/* =====================================================================
+   ONDAS
+   ===================================================================== */
+function buildWave(w){
+  const list = [];
+  const ants = 4 + w*2;
+  const beetles = w >= 3 ? (w-2)*2 : 0;
+  const bees = w >= 5 ? (w-4)*2 + 1 : 0;
+  for (let i = 0; i < ants; i++)   list.push('ant');
+  for (let i = 0; i < beetles; i++) list.push(i % 2 ? 'beetle' : 'ant');
+  for (let i = 0; i < beetles; i++) if (i % 2 === 0) list.push('beetle');
+  for (let i = 0; i < bees; i++)   list.push('bee');
+  // embaralha levemente o meio da fila para variar
+  for (let i = 3; i < list.length; i++){
+    const j = 3 + ((Math.random() * (list.length-3)) | 0);
+    [list[i], list[j]] = [list[j], list[i]];
+  }
+  const gap = Math.max(0.42, 1.05 - w*0.055);
+  let t = 0.5;
+  return list.map(type => {
+    const e = { t, type };
+    t += gap * (type === 'beetle' ? 1.5 : type === 'bee' ? 0.65 : 1);
+    return e;
+  });
+}
+function startWave(){
+  if (waveActive || gameOver || victory || wave >= MAX_WAVE) return;
+  wave++;
+  spawnQueue = buildWave(wave);
+  waveClock = 0;
+  waveActive = true;
+  waveBtn.disabled = true;
+  waveBtn.textContent = '🐜 Onda em andamento…';
+  sfx.waveStart();
+  updateHUD();
+}
+function spawnEnemy(type){
+  const base = ENEMY_TYPES[type];
+  const mult = 1 + (wave-1) * 0.18;
+  enemies.push({
+    type, x: PATH[0].x, y: PATH[0].y, wp: 0, dist: 0, angle: 0,
+    hp: base.hp * mult, maxHp: base.hp * mult,
+    speed: base.speed, r: base.r,
+    reward: base.reward + Math.floor(wave/3) * 2,
+    slowT: 0, wobble: Math.random() * 10, dead: false
+  });
+}
+
+/* =====================================================================
+   ATUALIZAÇÃO (lógica)
+   ===================================================================== */
+function update(dt){
+  clock += dt;
+
+  // --- geração de inimigos da onda ---
+  if (waveActive){
+    waveClock += dt;
+    while (spawnQueue.length && spawnQueue[0].t <= waveClock){
+      spawnEnemy(spawnQueue.shift().type);
+    }
+    if (!spawnQueue.length && enemies.length === 0){
+      waveActive = false;
+      const bonus = 40 + wave * 10;
+      sun += bonus;
+      sfx.coin();
+      addFloater(W/2, 60, `Onda ${wave} vencida!  +${bonus} ☀️`, '#ffe082', 2.2);
+      if (wave >= MAX_WAVE){
+        victory = true;
+        endGame(true);
+      } else {
+        waveBtn.disabled = false;
+        waveBtn.textContent = `▶ Iniciar Onda ${wave+1}`;
+      }
+      updateHUD();
+    }
+  }
+
+  // --- inimigos ---
+  for (const e of enemies){
+    if (e.slowT > 0) e.slowT -= dt;
+    const spd = e.speed * (e.slowT > 0 ? TOWER_TYPES.ice.slowFactor : 1);
+    let move = spd * dt;
+    while (move > 0 && e.wp < PATH.length - 1){
+      const tx = PATH[e.wp+1].x, ty = PATH[e.wp+1].y;
+      const dx = tx - e.x, dy = ty - e.y;
+      const d = Math.hypot(dx, dy);
+      if (d <= move){
+        e.x = tx; e.y = ty; e.wp++; e.dist += d; move -= d;
+      } else {
+        e.x += dx/d * move; e.y += dy/d * move;
+        e.angle = Math.atan2(dy, dx);
+        e.dist += move; move = 0;
+      }
+    }
+    if (e.wp >= PATH.length - 1 && !e.dead){
+      e.dead = true;
+      lives--;
+      sfx.hurt();
+      flashStat('statLives');
+      splatParticles(e.x, e.y, '#ef5350', 10);
+      if (lives <= 0 && !gameOver){ endGame(false); }
+      updateHUD();
+    }
+  }
+  enemies = enemies.filter(e => !e.dead);
+
+  // --- torres ---
+  for (const t of towers){
+    t.cdLeft -= dt;
+    if (t.cdLeft > 0) continue;
+    const def = TOWER_TYPES[t.type];
+    // alvo: o inimigo mais avançado dentro do alcance
+    let target = null;
+    for (const e of enemies){
+      if (Math.hypot(e.x - t.x, e.y - t.y) <= def.range && (!target || e.dist > target.dist))
+        target = e;
+    }
+    if (!target) continue;
+    t.cdLeft = def.cd;
+    t.aim = Math.atan2(target.y - t.y, target.x - t.x);
+    t.recoil = 0.18;
+    if (t.type === 'pea'){
+      projectiles.push({ kind:'pea', x:t.x, y:t.y-14, target, tx:target.x, ty:target.y, speed:420, dmg:def.dmg });
+      sfx.shoot();
+    } else if (t.type === 'ice'){
+      damageEnemy(target, def.dmg);
+      target.slowT = def.slowDur;
+      effects.push({ kind:'beam', x1:t.x, y1:t.y-12, x2:target.x, y2:target.y, t:0.16 });
+      effects.push({ kind:'snow', x:target.x, y:target.y, t:0.5 });
+      sfx.freeze();
+    } else { // cactus
+      projectiles.push({ kind:'spine', x:t.x, y:t.y-18, target, tx:target.x, ty:target.y,
+                         speed:def.projSpeed, dmg:def.dmg, splash:def.splash, spin:0 });
+      sfx.shoot();
+    }
+  }
+
+  // --- projéteis ---
+  for (const p of projectiles){
+    if (p.target && !p.target.dead && enemies.includes(p.target)){
+      p.tx = p.target.x; p.ty = p.target.y;
+    }
+    const dx = p.tx - p.x, dy = p.ty - p.y;
+    const d = Math.hypot(dx, dy);
+    const step = p.speed * dt;
+    p.spin = (p.spin || 0) + dt * 9;
+    if (d <= step + (p.target ? p.target.r : 6)){
+      p.hit = true;
+      if (p.kind === 'pea'){
+        if (p.target && enemies.includes(p.target)) damageEnemy(p.target, p.dmg);
+        effects.push({ kind:'pop', x:p.tx, y:p.ty, t:0.12, cor:'#aed581' });
+      } else { // espinho explosivo
+        sfx.boom();
+        effects.push({ kind:'ring', x:p.tx, y:p.ty, t:0.35, max:p.splash });
+        splatParticles(p.tx, p.ty, '#ffb74d', 14);
+        for (const e of [...enemies])
+          if (Math.hypot(e.x - p.tx, e.y - p.ty) <= p.splash) damageEnemy(e, p.dmg);
+      }
+    } else {
+      p.x += dx/d * step;
+      p.y += dy/d * step;
+    }
+  }
+  projectiles = projectiles.filter(p => !p.hit);
+  enemies = enemies.filter(e => !e.dead);
+
+  // --- efeitos, partículas, textos ---
+  for (const f of effects) f.t -= dt;
+  effects = effects.filter(f => f.t > 0);
+  for (const p of particles){
+    p.t -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 220 * dt;
+  }
+  particles = particles.filter(p => p.t > 0);
+  for (const f of floaters){ f.t -= dt; f.y -= 22 * dt; }
+  floaters = floaters.filter(f => f.t > 0);
+}
+
+function damageEnemy(e, dmg){
+  if (e.dead) return;
+  e.hp -= dmg;
+  if (e.hp <= 0){
+    e.dead = true;
+    sun += e.reward;
+    sfx.splat();
+    splatParticles(e.x, e.y, ENEMY_TYPES[e.type].cor, 12);
+    addFloater(e.x, e.y - 14, `+${e.reward} ☀️`, '#fff59d', 1);
+    updateHUD();
+  }
+}
+function splatParticles(x, y, cor, n){
+  for (let i = 0; i < n; i++){
+    const a = Math.random() * Math.PI * 2, v = 40 + Math.random() * 110;
+    particles.push({ x, y, vx: Math.cos(a)*v, vy: Math.sin(a)*v - 60,
+                     r: 2 + Math.random()*3, cor, t: 0.4 + Math.random()*0.35 });
+  }
+}
+function addFloater(x, y, txt, cor, dur){
+  floaters.push({ x, y, txt, cor, t: dur, max: dur });
+}
+function endGame(won){
+  gameOver = true;
+  running = false;
+  waveBtn.disabled = true;
+  won ? sfx.win() : sfx.lose();
+  setTimeout(() => showEndScreen(won), 900);
+}
+
+/* =====================================================================
+   DESENHO
+   ===================================================================== */
+function drawTower(type, x, y, t, aim, recoil, alpha){
+  ctx.save();
+  ctx.translate(x, y);
+  if (alpha !== undefined) ctx.globalAlpha = alpha;
+  const sway = Math.sin(t * 2.2 + x * 0.05) * 0.05;
+  const squash = recoil > 0 ? 1 - recoil * 0.8 : 1;
+  // sombra
+  ctx.fillStyle = 'rgba(0,0,0,0.18)';
+  ctx.beginPath(); ctx.ellipse(0, 16, 16, 6, 0, 0, 7); ctx.fill();
+
+  if (type === 'pea'){
+    ctx.rotate(sway);
+    ctx.strokeStyle = '#33691e'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(0, 14); ctx.quadraticCurveTo(-4, 2, 0, -8); ctx.stroke();
+    // folhas
+    ctx.fillStyle = '#7cb342';
+    ctx.beginPath(); ctx.ellipse(-8, 10, 8, 4, -0.5, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(8, 12, 8, 4, 0.5, 0, 7); ctx.fill();
+    // cabeça
+    ctx.save();
+    ctx.translate(0, -12); ctx.scale(squash, 1);
+    ctx.rotate(aim || 0);
+    ctx.fillStyle = '#66bb6a';
+    ctx.beginPath(); ctx.arc(0, 0, 13, 0, 7); ctx.fill();
+    ctx.fillStyle = '#4caf50';
+    ctx.beginPath(); ctx.roundRect(6, -6, 13, 12, 5); ctx.fill();
+    ctx.fillStyle = '#2e7d32';
+    ctx.beginPath(); ctx.arc(19, 0, 4.5, 0, 7); ctx.fill();
+    // olho
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(1, -5, 3.6, 0, 7); ctx.fill();
+    ctx.fillStyle = '#263238'; ctx.beginPath(); ctx.arc(2, -5, 1.8, 0, 7); ctx.fill();
+    ctx.restore();
+  }
+  else if (type === 'ice'){
+    ctx.rotate(-sway);
+    ctx.strokeStyle = '#00695c'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(0, 14); ctx.lineTo(0, -4); ctx.stroke();
+    ctx.save();
+    ctx.translate(0, -10); ctx.rotate(t * 0.6); ctx.scale(squash, squash);
+    ctx.fillStyle = '#81d4fa';
+    for (let p = 0; p < 8; p++){
+      ctx.save(); ctx.rotate(p / 8 * Math.PI * 2);
+      ctx.beginPath(); ctx.ellipse(11, 0, 8, 4.5, 0, 0, 7); ctx.fill();
+      ctx.restore();
+    }
+    ctx.fillStyle = '#e1f5fe'; ctx.beginPath(); ctx.arc(0, 0, 7.5, 0, 7); ctx.fill();
+    ctx.strokeStyle = '#29b6f6'; ctx.lineWidth = 1.6;
+    for (let p = 0; p < 6; p++){
+      ctx.save(); ctx.rotate(p / 6 * Math.PI * 2);
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(5.5, 0); ctx.stroke();
+      ctx.restore();
+    }
+    ctx.restore();
+    // brilho
+    const tw = (Math.sin(t * 5) + 1) / 2;
+    ctx.fillStyle = `rgba(255,255,255,${0.5 + tw * 0.5})`;
+    ctx.beginPath(); ctx.arc(8, -18, 1.6 + tw, 0, 7); ctx.fill();
+  }
+  else { // cactus
+    ctx.save();
+    ctx.scale(1, squash);
+    ctx.fillStyle = '#388e3c';
+    ctx.beginPath(); ctx.roundRect(-11, -22, 22, 38, 11); ctx.fill();
+    // braços
+    ctx.beginPath(); ctx.roundRect(-22, -10, 10, 18, 5); ctx.fill();
+    ctx.beginPath(); ctx.roundRect(12, -16, 10, 18, 5); ctx.fill();
+    ctx.strokeStyle = '#1b5e20'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.roundRect(-11, -22, 22, 38, 11); ctx.stroke();
+    // espinhos
+    ctx.strokeStyle = '#c5e1a5'; ctx.lineWidth = 1.5;
+    for (let i = 0; i < 8; i++){
+      const sx = -7 + (i % 2) * 13, sy = -18 + i * 4.5;
+      ctx.beginPath(); ctx.moveTo(sx - 3, sy); ctx.lineTo(sx + 3, sy); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(sx, sy - 3); ctx.lineTo(sx, sy + 3); ctx.stroke();
+    }
+    // canhão (boca)
+    ctx.save();
+    ctx.translate(0, -18); ctx.rotate(aim !== undefined ? aim : -Math.PI/2);
+    ctx.fillStyle = '#2e7d32';
+    ctx.beginPath(); ctx.roundRect(0, -6, 16, 12, 4); ctx.fill();
+    ctx.fillStyle = '#1b5e20';
+    ctx.beginPath(); ctx.arc(16, 0, 5, 0, 7); ctx.fill();
+    ctx.restore();
+    // flor no topo
+    ctx.fillStyle = '#f06292';
+    for (let p = 0; p < 5; p++){
+      const a = p / 5 * Math.PI * 2 + t;
+      ctx.beginPath(); ctx.arc(Math.cos(a) * 4, -24 + Math.sin(a) * 4, 3.4, 0, 7); ctx.fill();
+    }
+    ctx.fillStyle = '#fff176'; ctx.beginPath(); ctx.arc(0, -24, 2.6, 0, 7); ctx.fill();
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+function drawEnemy(e){
+  ctx.save();
+  ctx.translate(e.x, e.y);
+  // sombra
+  ctx.fillStyle = 'rgba(0,0,0,0.15)';
+  ctx.beginPath(); ctx.ellipse(0, e.r * 0.9, e.r, e.r * 0.4, 0, 0, 7); ctx.fill();
+  // aura de gelo
+  if (e.slowT > 0){
+    ctx.strokeStyle = 'rgba(120,210,250,0.85)';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(0, 0, e.r + 4, 0, 7); ctx.stroke();
+    ctx.fillStyle = 'rgba(180,230,255,0.25)';
+    ctx.beginPath(); ctx.arc(0, 0, e.r + 4, 0, 7); ctx.fill();
+  }
+  ctx.rotate(e.angle);
+  const wob = Math.sin(clock * 14 + e.wobble);
+
+  if (e.type === 'ant'){
+    ctx.strokeStyle = '#4e2a15'; ctx.lineWidth = 1.6;
+    for (let i = -1; i <= 1; i++){
+      const lw = wob * (i % 2 ? 1 : -1) * 3;
+      ctx.beginPath(); ctx.moveTo(i*4, 0); ctx.lineTo(i*4 + lw, -8); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(i*4, 0); ctx.lineTo(i*4 - lw, 8); ctx.stroke();
+    }
+    ctx.fillStyle = '#8d4a2f';
+    ctx.beginPath(); ctx.ellipse(-7, 0, 6, 4.5, 0, 0, 7); ctx.fill();   // abdômen
+    ctx.beginPath(); ctx.arc(0, 0, 3.8, 0, 7); ctx.fill();              // tórax
+    ctx.fillStyle = '#6d3410';
+    ctx.beginPath(); ctx.arc(6.5, 0, 4.2, 0, 7); ctx.fill();            // cabeça
+    ctx.strokeStyle = '#4e2a15'; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(9, -2); ctx.lineTo(13, -5); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(9, 2); ctx.lineTo(13, 5); ctx.stroke();
+    ctx.fillStyle = '#fff';
+    ctx.beginPath(); ctx.arc(8, -1.5, 1.2, 0, 7); ctx.fill();
+  }
+  else if (e.type === 'beetle'){
+    ctx.strokeStyle = '#263238'; ctx.lineWidth = 2;
+    for (let i = -1; i <= 1; i++){
+      const lw = wob * (i % 2 ? 1 : -1) * 2.5;
+      ctx.beginPath(); ctx.moveTo(i*5, 0); ctx.lineTo(i*5 + lw, -11); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(i*5, 0); ctx.lineTo(i*5 - lw, 11); ctx.stroke();
+    }
+    ctx.fillStyle = '#37474f';
+    ctx.beginPath(); ctx.arc(10, 0, 5.5, 0, 7); ctx.fill();             // cabeça
+    ctx.strokeStyle = '#263238'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(13, -3); ctx.lineTo(18, -6); ctx.stroke(); // chifre
+    ctx.beginPath(); ctx.moveTo(13, 3); ctx.lineTo(18, 6); ctx.stroke();
+    // casco
+    const shell = ctx.createRadialGradient(-3, -4, 2, -2, 0, 14);
+    shell.addColorStop(0, '#78909c'); shell.addColorStop(1, '#455a64');
+    ctx.fillStyle = shell;
+    ctx.beginPath(); ctx.ellipse(-2, 0, 12, 9.5, 0, 0, 7); ctx.fill();
+    ctx.strokeStyle = '#263238'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.ellipse(-2, 0, 12, 9.5, 0, 0, 7); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-14, 0); ctx.lineTo(10, 0); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,0.25)';
+    ctx.beginPath(); ctx.ellipse(-5, -4, 5, 2.5, -0.3, 0, 7); ctx.fill();
+    ctx.fillStyle = '#ffeb3b';
+    ctx.beginPath(); ctx.arc(11.5, -2, 1.3, 0, 7); ctx.fill();
+  }
+  else { // bee
+    // asas batendo
+    const flap = Math.abs(Math.sin(clock * 30 + e.wobble));
+    ctx.fillStyle = 'rgba(220,240,255,0.75)';
+    ctx.beginPath(); ctx.ellipse(-2, -6 - flap*3, 7, 3 + flap*3, -0.7, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(-2, 6 + flap*3, 7, 3 + flap*3, 0.7, 0, 7); ctx.fill();
+    ctx.fillStyle = '#fdd835';
+    ctx.beginPath(); ctx.ellipse(0, 0, 10, 7, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = '#212121';
+    ctx.save(); ctx.beginPath(); ctx.ellipse(0, 0, 10, 7, 0, 0, 7); ctx.clip();
+    ctx.fillRect(-6, -8, 4, 16); ctx.fillRect(1, -8, 4, 16);
+    ctx.restore();
+    ctx.strokeStyle = '#212121'; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.ellipse(0, 0, 10, 7, 0, 0, 7); ctx.stroke();
+    // ferrão + olho
+    ctx.fillStyle = '#212121';
+    ctx.beginPath(); ctx.moveTo(-10, 0); ctx.lineTo(-15, 0); ctx.lineTo(-10, 3); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(7, -2.5, 2, 0, 7); ctx.fill();
+    ctx.fillStyle = '#212121'; ctx.beginPath(); ctx.arc(7.6, -2.5, 1, 0, 7); ctx.fill();
+  }
+  ctx.restore();
+
+  // barra de vida
+  if (e.hp < e.maxHp){
+    const w = e.r * 2.4, frac = Math.max(0, e.hp / e.maxHp);
+    ctx.fillStyle = 'rgba(0,0,0,0.5)';
+    ctx.fillRect(e.x - w/2 - 1, e.y - e.r - 12, w + 2, 5);
+    ctx.fillStyle = frac > 0.5 ? '#66bb6a' : frac > 0.25 ? '#ffca28' : '#ef5350';
+    ctx.fillRect(e.x - w/2, e.y - e.r - 11, w * frac, 3);
+  }
+}
+
+function render(){
+  ctx.clearRect(0, 0, W, H);
+  ctx.drawImage(bgCanvas, 0, 0);
+
+  // alcance da torre sob o mouse
+  if (!selectedType && hoverTower){
+    const def = TOWER_TYPES[hoverTower.type];
+    ctx.fillStyle = 'rgba(255,255,255,0.10)';
+    ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+    ctx.lineWidth = 2; ctx.setLineDash([6, 6]);
+    ctx.beginPath(); ctx.arc(hoverTower.x, hoverTower.y, def.range, 0, 7);
+    ctx.fill(); ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  // torres (ordenadas por y para leve profundidade)
+  for (const t of [...towers].sort((a,b) => a.y - b.y)){
+    if (t.recoil > 0) t.recoil = Math.max(0, t.recoil - 0.016);
+    drawTower(t.type, t.x, t.y, clock, t.aim, t.recoil);
+  }
+
+  // inimigos
+  for (const e of enemies) drawEnemy(e);
+
+  // projéteis
+  for (const p of projectiles){
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    if (p.kind === 'pea'){
+      ctx.fillStyle = '#8bc34a';
+      ctx.beginPath(); ctx.arc(0, 0, 5, 0, 7); ctx.fill();
+      ctx.fillStyle = '#c5e1a5';
+      ctx.beginPath(); ctx.arc(-1.5, -1.5, 2, 0, 7); ctx.fill();
+    } else {
+      ctx.rotate(p.spin);
+      ctx.fillStyle = '#33691e';
+      ctx.beginPath(); ctx.arc(0, 0, 6.5, 0, 7); ctx.fill();
+      ctx.strokeStyle = '#c5e1a5'; ctx.lineWidth = 1.5;
+      for (let i = 0; i < 6; i++){
+        const a = i / 6 * Math.PI * 2;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(a)*6, Math.sin(a)*6);
+        ctx.lineTo(Math.cos(a)*10, Math.sin(a)*10);
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+
+  // efeitos
+  for (const f of effects){
+    if (f.kind === 'beam'){
+      ctx.strokeStyle = `rgba(130,215,255,${f.t / 0.16})`;
+      ctx.lineWidth = 4; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(f.x1, f.y1); ctx.lineTo(f.x2, f.y2); ctx.stroke();
+      ctx.strokeStyle = `rgba(255,255,255,${f.t / 0.16 * 0.8})`;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(f.x1, f.y1); ctx.lineTo(f.x2, f.y2); ctx.stroke();
+    } else if (f.kind === 'ring'){
+      const prog = 1 - f.t / 0.35;
+      ctx.strokeStyle = `rgba(255,160,60,${1 - prog})`;
+      ctx.lineWidth = 5 * (1 - prog) + 1;
+      ctx.beginPath(); ctx.arc(f.x, f.y, f.max * prog, 0, 7); ctx.stroke();
+    } else if (f.kind === 'snow'){
+      const a = f.t / 0.5;
+      ctx.strokeStyle = `rgba(200,240,255,${a})`;
+      ctx.lineWidth = 2;
+      for (let i = 0; i < 6; i++){
+        const ang = i / 6 * Math.PI * 2 + clock;
+        ctx.beginPath();
+        ctx.moveTo(f.x, f.y);
+        ctx.lineTo(f.x + Math.cos(ang) * 12 * (1 - a + 0.4), f.y + Math.sin(ang) * 12 * (1 - a + 0.4));
+        ctx.stroke();
+      }
+    } else if (f.kind === 'pop'){
+      ctx.fillStyle = `rgba(174,213,129,${f.t / 0.12})`;
+      ctx.beginPath(); ctx.arc(f.x, f.y, 9 * (1 - f.t / 0.12) + 3, 0, 7); ctx.fill();
+    }
+  }
+
+  // partículas
+  for (const p of particles){
+    ctx.globalAlpha = Math.min(1, p.t * 3);
+    ctx.fillStyle = p.cor;
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 7); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+
+  // textos flutuantes
+  ctx.textAlign = 'center'; ctx.font = 'bold 15px Trebuchet MS';
+  for (const f of floaters){
+    ctx.globalAlpha = Math.min(1, f.t / (f.max * 0.5));
+    ctx.fillStyle = '#00000088';
+    ctx.fillText(f.txt, f.x + 1, f.y + 1);
+    ctx.fillStyle = f.cor;
+    ctx.fillText(f.txt, f.x, f.y);
+  }
+  ctx.globalAlpha = 1;
+
+  // fantasma de posicionamento
+  if (selectedType && mouse.inside){
+    const def = TOWER_TYPES[selectedType];
+    const ok = canPlace(mouse.x, mouse.y) && sun >= def.custo;
+    ctx.fillStyle = ok ? 'rgba(120,220,120,0.15)' : 'rgba(230,80,80,0.18)';
+    ctx.strokeStyle = ok ? 'rgba(120,220,120,0.7)' : 'rgba(230,80,80,0.75)';
+    ctx.lineWidth = 2; ctx.setLineDash([6, 6]);
+    ctx.beginPath(); ctx.arc(mouse.x, mouse.y, def.range, 0, 7);
+    ctx.fill(); ctx.stroke();
+    ctx.setLineDash([]);
+    drawTower(selectedType, mouse.x, mouse.y, clock, undefined, 0, ok ? 0.75 : 0.4);
+    if (!ok){
+      ctx.strokeStyle = 'rgba(230,60,60,0.9)'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(mouse.x - 12, mouse.y - 12); ctx.lineTo(mouse.x + 12, mouse.y + 12);
+      ctx.moveTo(mouse.x + 12, mouse.y - 12); ctx.lineTo(mouse.x - 12, mouse.y + 12);
+      ctx.stroke();
+    }
+  }
+
+  // aviso de próxima onda
+  if (!waveActive && !gameOver && !victory && wave < MAX_WAVE){
+    ctx.textAlign = 'center';
+    ctx.font = 'bold 17px Trebuchet MS';
+    const pulse = (Math.sin(clock * 3) + 1) / 2;
+    ctx.fillStyle = `rgba(0,0,0,${0.35 + pulse * 0.1})`;
+    ctx.beginPath(); ctx.roundRect(W/2 - 190, 14, 380, 34, 12); ctx.fill();
+    ctx.fillStyle = '#fff';
+    ctx.fillText(wave === 0
+      ? 'Plante suas defensoras e inicie a 1ª onda! →'
+      : `Prepare-se! Clique em "Iniciar Onda ${wave + 1}" →`, W/2, 37);
+  }
+}
+
+/* =====================================================================
+   HUD / DOM
+   ===================================================================== */
+const sunTxt = document.getElementById('sunTxt');
+const livesTxt = document.getElementById('livesTxt');
+const waveTxt = document.getElementById('waveTxt');
+const waveBtn = document.getElementById('waveBtn');
+const speedBtn = document.getElementById('speedBtn');
+const overlay = document.getElementById('overlay');
+const panel = document.getElementById('panel');
+
+function updateHUD(){
+  sunTxt.textContent = sun;
+  livesTxt.textContent = lives;
+  waveTxt.textContent = `${wave}/${MAX_WAVE}`;
+  for (const [key, el] of Object.entries(cards)){
+    el.classList.toggle('locked', sun < TOWER_TYPES[key].custo);
+  }
+}
+function flashStat(id){
+  const el = document.getElementById(id);
+  el.classList.remove('flash');
+  void el.offsetWidth;
+  el.classList.add('flash');
+}
+
+/* --- cartas da barra lateral --- */
+const cards = {
+  pea: document.getElementById('card-pea'),
+  ice: document.getElementById('card-ice'),
+  cactus: document.getElementById('card-cactus')
+};
+function refreshCardSelection(){
+  for (const [key, el] of Object.entries(cards))
+    el.classList.toggle('selected', selectedType === key);
+}
+for (const [key, el] of Object.entries(cards)){
+  el.addEventListener('click', () => {
+    if (gameOver || victory) return;
+    if (sun < TOWER_TYPES[key].custo && selectedType !== key){ sfx.error(); flashStat('statSun'); return; }
+    selectedType = (selectedType === key) ? null : key;
+    refreshCardSelection();
+    audio();
+  });
+}
+/* miniaturas das plantas nas cartas: desenha cada planta num canto do
+   canvas principal com drawTower e copia para o canvas da carta */
+function paintCardIcons(){
+  for (const [key, el] of Object.entries(cards)){
+    const g = el.querySelector('canvas').getContext('2d');
+    ctx.save();
+    ctx.clearRect(0, 0, 60, 60);
+    drawTower(key, 30, 32, 1.2, key === 'pea' ? -0.4 : undefined, 0);
+    ctx.restore();
+    g.clearRect(0, 0, 52, 52);
+    g.drawImage(canvas, 0, 0, 60, 60, -2, -2, 56, 56);
+    ctx.clearRect(0, 0, 60, 60);
+  }
+}
+
+/* =====================================================================
+   ENTRADA (mouse)
+   ===================================================================== */
+function canvasPos(ev){
+  const r = canvas.getBoundingClientRect();
+  return { x: (ev.clientX - r.left) * (W / r.width), y: (ev.clientY - r.top) * (H / r.height) };
+}
+canvas.addEventListener('mousemove', ev => {
+  const p = canvasPos(ev);
+  mouse.x = p.x; mouse.y = p.y; mouse.inside = true;
+  hoverTower = null;
+  if (!selectedType){
+    for (const t of towers)
+      if (Math.hypot(p.x - t.x, p.y - t.y) < TOWER_R + 4){ hoverTower = t; break; }
+  }
+});
+canvas.addEventListener('mouseleave', () => { mouse.inside = false; hoverTower = null; });
+canvas.addEventListener('click', ev => {
+  if (gameOver || victory) return;
+  audio();
+  const p = canvasPos(ev);
+  if (!selectedType) return;
+  const def = TOWER_TYPES[selectedType];
+  if (sun < def.custo){ sfx.error(); flashStat('statSun'); return; }
+  if (!canPlace(p.x, p.y)){ sfx.error(); return; }
+  sun -= def.custo;
+  towers.push({ type: selectedType, x: p.x, y: p.y, cdLeft: 0, aim: -Math.PI/2, recoil: 0 });
+  sfx.plop();
+  splatParticles(p.x, p.y + 8, '#a5d6a7', 8);
+  if (sun < def.custo) { selectedType = null; refreshCardSelection(); }
+  updateHUD();
+});
+canvas.addEventListener('contextmenu', ev => {
+  ev.preventDefault();
+  selectedType = null;
+  refreshCardSelection();
+});
+
+waveBtn.addEventListener('click', () => { audio(); startWave(); });
+speedBtn.addEventListener('click', () => {
+  timeScale = timeScale === 1 ? 2 : 1;
+  speedBtn.textContent = `⏩ Velocidade: ${timeScale}x`;
+});
+
+/* =====================================================================
+   TELAS (início / fim)
+   ===================================================================== */
+document.getElementById('startBtn').addEventListener('click', () => {
+  audio();
+  overlay.classList.add('hidden');
+  resetGame();
+  paintCardIcons();
+  running = true;
+  lastTime = performance.now();
+  requestAnimationFrame(loop);
+});
+function showEndScreen(won){
+  panel.innerHTML = won
+    ? `<div class="emoji">🏆🌻🎉</div>
+       <h2>Jardim Salvo!</h2>
+       <p>Você venceu as <b>${MAX_WAVE} ondas</b> e o piquenique está a salvo!<br>
+       Vidas restantes: <b>❤️ ${lives}</b></p>
+       <button id="againBtn">🌼 Jogar de novo</button>`
+    : `<div class="emoji">🐜🐜🐜</div>
+       <h2>Oh não! Os insetos venceram…</h2>
+       <p>Você resistiu até a <b>onda ${wave}</b>.<br>
+       Tente novas combinações de plantas — a Flor de Gelo ajuda muito!</p>
+       <button id="againBtn">🔁 Tentar novamente</button>`;
+  overlay.classList.remove('hidden');
+  document.getElementById('againBtn').addEventListener('click', () => {
+    overlay.classList.add('hidden');
+    resetGame();
+    running = true;
+    lastTime = performance.now();
+    requestAnimationFrame(loop);
+  });
+}
+
+/* =====================================================================
+   LOOP PRINCIPAL
+   ===================================================================== */
+function loop(now){
+  if (!running) return;
+  let dt = Math.min(0.05, (now - lastTime) / 1000);
+  lastTime = now;
+  update(dt * timeScale);
+  render();
+  requestAnimationFrame(loop);
+}
+
+/* estado inicial visível atrás do menu */
+resetGame();
+render();
+</script>
+</body>
+</html>
