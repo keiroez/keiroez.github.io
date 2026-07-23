@@ -191,6 +191,45 @@
         [data-bs-theme="dark"] .diff-add .diff-sign { color: #7ee787; }
         [data-bs-theme="dark"] .diff-del .diff-sign { color: #ff7b72; }
         [data-bs-theme="dark"] .diff-skip { background: #161b22; color: #6e7681; }
+
+        /* ── GERADOR DE DADOS BR ──────────────────────────────────── */
+        .card-header.bg-fake { background-color: #be185d; color: #fff; }
+        .btn-fake { background-color: #be185d; border-color: #be185d; color: #fff; }
+        .btn-fake:hover, .btn-fake:focus { background-color: #9d1650; border-color: #9d1650; color: #fff; }
+        .fake-table { width: 100%; }
+        .fake-table td { padding: 3px 6px 3px 0; vertical-align: middle; font-size: 0.82rem; }
+        .fake-table td.fake-label { white-space: nowrap; color: #6c757d; width: 1%; }
+        .fake-value {
+            font-family: 'Cascadia Code', 'Consolas', 'Courier New', monospace;
+            font-size: 0.82rem; word-break: break-all;
+        }
+        .fake-actions { white-space: nowrap; width: 1%; text-align: right; }
+
+        [data-bs-theme="dark"] .card-header.bg-fake { background-color: #4c0d2b !important; border-bottom: 1px solid #be185d !important; color: #f9a8d4 !important; }
+        [data-bs-theme="dark"] .card-header.bg-fake h5,
+        [data-bs-theme="dark"] .card-header.bg-fake .btn { color: #f9a8d4 !important; }
+        [data-bs-theme="dark"] .fake-table td.fake-label { color: #8b949e; }
+        [data-bs-theme="dark"] .fake-value { color: #7ee787; }
+
+        /* ── ENCODER / DECODER ────────────────────────────────────── */
+        .card-header.bg-encode { background-color: #4338ca; color: #fff; }
+        .btn-encode { background-color: #4338ca; border-color: #4338ca; color: #fff; }
+        .btn-encode:hover, .btn-encode:focus { background-color: #362da6; border-color: #362da6; color: #fff; }
+
+        [data-bs-theme="dark"] .card-header.bg-encode { background-color: #1e1b4b !important; border-bottom: 1px solid #4338ca !important; color: #a5b4fc !important; }
+        [data-bs-theme="dark"] .card-header.bg-encode h5,
+        [data-bs-theme="dark"] .card-header.bg-encode .btn { color: #a5b4fc !important; }
+
+        /* ── LINKS RÁPIDOS ────────────────────────────────────────── */
+        .card-header.bg-links { background-color: #475569; color: #fff; }
+        .quick-link-item { padding: 6px 10px; }
+        .quick-link-item a { font-size: 0.88rem; }
+        .quick-link-url { font-size: 0.72rem; color: #6c757d; word-break: break-all; }
+
+        [data-bs-theme="dark"] .card-header.bg-links { background-color: #1e293b !important; border-bottom: 1px solid #475569 !important; color: #cbd5e1 !important; }
+        [data-bs-theme="dark"] .card-header.bg-links h5,
+        [data-bs-theme="dark"] .card-header.bg-links .btn { color: #cbd5e1 !important; }
+        [data-bs-theme="dark"] .quick-link-url { color: #6e7681; }
     </style>
 
     <script>
@@ -286,9 +325,27 @@
                             </div>
                         </li>
                         <li>
-                            <div class="form-check form-switch">
+                            <div class="form-check form-switch mb-2">
                                 <input class="form-check-input toggle-module" type="checkbox" id="chk-diff" data-target="mod-diff" checked>
                                 <label class="form-check-label" for="chk-diff">Diff de Texto / JSON</label>
+                            </div>
+                        </li>
+                        <li>
+                            <div class="form-check form-switch mb-2">
+                                <input class="form-check-input toggle-module" type="checkbox" id="chk-fake" data-target="mod-fake" checked>
+                                <label class="form-check-label" for="chk-fake">Gerador de Dados (BR)</label>
+                            </div>
+                        </li>
+                        <li>
+                            <div class="form-check form-switch mb-2">
+                                <input class="form-check-input toggle-module" type="checkbox" id="chk-encode" data-target="mod-encode" checked>
+                                <label class="form-check-label" for="chk-encode">Encoder / Decoder</label>
+                            </div>
+                        </li>
+                        <li>
+                            <div class="form-check form-switch">
+                                <input class="form-check-input toggle-module" type="checkbox" id="chk-links" data-target="mod-links" checked>
+                                <label class="form-check-label" for="chk-links">Links Rápidos</label>
                             </div>
                         </li>
                     </ul>
@@ -672,6 +729,142 @@
                 </div>
             </div>
 
+            <!-- CARD: GERADOR DE DADOS BR -->
+            <div class="col-12 col-md-6 col-xl-4" id="mod-fake" draggable="true">
+                <div class="card h-100 shadow-sm card-module">
+                    <div class="card-header bg-fake d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0 d-flex align-items-center gap-2">
+                            <i class="bi bi-grip-vertical drag-handle fs-5"></i>
+                            <i class="bi bi-person-vcard"></i>Gerador de Dados (BR)
+                        </h5>
+                        <button class="btn btn-sm close-card" data-trigger="chk-fake" style="color:inherit"><i class="bi bi-x-lg"></i></button>
+                    </div>
+                    <div class="card-body d-flex flex-column gap-2">
+
+                        <div class="d-flex gap-2 align-items-center flex-wrap">
+                            <button onclick="generateFakeData()" class="btn btn-sm btn-fake">
+                                <i class="bi bi-shuffle me-1"></i>Gerar tudo
+                            </button>
+                            <div class="form-check form-switch ms-auto">
+                                <input class="form-check-input" type="checkbox" id="fake-mask" checked onchange="generateFakeData()">
+                                <label class="form-check-label small" for="fake-mask">Com máscara</label>
+                            </div>
+                        </div>
+
+                        <table class="fake-table"><tbody id="fake-rows"></tbody></table>
+
+                        <hr class="my-1">
+
+                        <label class="form-label small fw-semibold mb-1">
+                            <i class="bi bi-patch-check me-1"></i>Validar CPF / CNPJ
+                        </label>
+                        <input type="text" id="fake-validate-input" class="form-control form-control-sm font-monospace"
+                            placeholder="Cole um CPF ou CNPJ..." oninput="validateDocument()">
+                        <div id="fake-validate-result" class="small">&nbsp;</div>
+
+                        <div class="alert alert-warning py-1 px-2 mb-0 small mt-auto">
+                            <i class="bi bi-exclamation-triangle-fill me-1"></i>
+                            Dados fictícios para <strong>testes</strong>. Números válidos no dígito verificador, mas sem vínculo com pessoas ou empresas reais.
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+
+            <!-- CARD: ENCODER / DECODER -->
+            <div class="col-12 col-md-6 col-xl-4" id="mod-encode" draggable="true">
+                <div class="card h-100 shadow-sm card-module">
+                    <div class="card-header bg-encode d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0 d-flex align-items-center gap-2">
+                            <i class="bi bi-grip-vertical drag-handle fs-5"></i>
+                            <i class="bi bi-arrow-left-right"></i>Encoder / Decoder
+                        </h5>
+                        <button class="btn btn-sm close-card" data-trigger="chk-encode" style="color:inherit"><i class="bi bi-x-lg"></i></button>
+                    </div>
+                    <div class="card-body d-flex flex-column gap-2">
+
+                        <select id="encode-op" class="form-select form-select-sm" onchange="onEncodeOpChange()">
+                            <option value="base64">Base64</option>
+                            <option value="base64url">Base64 URL-safe</option>
+                            <option value="url">URL (encodeURIComponent)</option>
+                            <option value="urlfull">URL completa (encodeURI)</option>
+                            <option value="html">Entidades HTML</option>
+                            <option value="hex">Hexadecimal</option>
+                            <option value="SHA-256">Hash SHA-256</option>
+                            <option value="SHA-1">Hash SHA-1</option>
+                            <option value="SHA-512">Hash SHA-512</option>
+                        </select>
+
+                        <textarea id="encode-input" class="form-control form-control-sm font-monospace" rows="4"
+                            placeholder="Texto de entrada..."></textarea>
+
+                        <div class="d-flex gap-2 flex-wrap">
+                            <button onclick="runEncode('enc')" class="btn btn-sm btn-encode">
+                                <i class="bi bi-lock-fill me-1"></i>Codificar
+                            </button>
+                            <button id="encode-dec-btn" onclick="runEncode('dec')" class="btn btn-sm btn-outline-secondary">
+                                <i class="bi bi-unlock-fill me-1"></i>Decodificar
+                            </button>
+                            <button onclick="clearEncode()" class="btn btn-sm btn-outline-danger ms-auto">
+                                <i class="bi bi-x-lg"></i>
+                            </button>
+                        </div>
+
+                        <div id="encode-error" class="alert alert-danger py-1 px-2 mb-0 small d-none"></div>
+
+                        <textarea id="encode-output" class="form-control form-control-sm font-monospace flex-grow-1" rows="4"
+                            placeholder="Resultado..." readonly></textarea>
+
+                        <div class="d-flex gap-2 flex-wrap">
+                            <button onclick="copyEncodeOutput()" id="encode-copy-btn" class="btn btn-sm btn-outline-secondary">
+                                <i class="bi bi-clipboard me-1"></i>Copiar
+                            </button>
+                            <button onclick="moveEncodeOutputToInput()" class="btn btn-sm btn-outline-secondary" title="Usar o resultado como nova entrada">
+                                <i class="bi bi-arrow-up me-1"></i>Reaproveitar
+                            </button>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+
+            <!-- CARD: LINKS RÁPIDOS -->
+            <div class="col-12 col-md-6 col-xl-4" id="mod-links" draggable="true">
+                <div class="card h-100 shadow-sm card-module">
+                    <div class="card-header bg-links d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0 d-flex align-items-center gap-2">
+                            <i class="bi bi-grip-vertical drag-handle fs-5"></i>
+                            <i class="bi bi-link-45deg"></i>Links Rápidos
+                        </h5>
+                        <button class="btn btn-sm close-card" data-trigger="chk-links" style="color:inherit"><i class="bi bi-x-lg"></i></button>
+                    </div>
+                    <div class="card-body d-flex flex-column gap-2">
+
+                        <div class="row g-2">
+                            <div class="col-5">
+                                <input type="text" id="link-name" class="form-control form-control-sm" placeholder="Nome"
+                                    onkeydown="if(event.key==='Enter') addQuickLink()">
+                            </div>
+                            <div class="col-5">
+                                <input type="text" id="link-url" class="form-control form-control-sm" placeholder="URL"
+                                    onkeydown="if(event.key==='Enter') addQuickLink()">
+                            </div>
+                            <div class="col-2">
+                                <button onclick="addQuickLink()" class="btn btn-sm btn-secondary w-100"><i class="bi bi-plus-lg"></i></button>
+                            </div>
+                        </div>
+
+                        <div id="link-error" class="alert alert-danger py-1 px-2 mb-0 small d-none"></div>
+
+                        <ul class="list-group overflow-auto flex-grow-1" id="link-list" style="max-height: 320px;"></ul>
+                        <p id="link-empty" class="text-muted fst-italic small mb-0 d-none">
+                            Nenhum link salvo. Cadastre os atalhos que você mais usa (Redmine, Jenkins, wiki, ambientes).
+                        </p>
+
+                    </div>
+                </div>
+            </div>
+
         </div>
     </div>
 
@@ -757,6 +950,9 @@
             setDefaultDateInput();
             initDragDrop();
             initApiCard();
+            generateFakeData();
+            onEncodeOpChange();
+            renderQuickLinks();
         });
 
         // ── DRAG & DROP ───────────────────────────────────────────────
@@ -1396,7 +1592,7 @@
 
         // ── BACKUP / RESTORE ──────────────────────────────────────────
         function exportBackup() {
-            const keys = ['dev_tasks', 'dev_notes', 'card_order', 'api_last_url', 'dev_theme'];
+            const keys = ['dev_tasks', 'dev_notes', 'dev_links', 'card_order', 'api_last_url', 'dev_theme'];
             for (let i = 0; i < localStorage.length; i++) {
                 const k = localStorage.key(i);
                 if (k.startsWith('hide_mod-')) keys.push(k);
@@ -1858,9 +2054,392 @@
             document.getElementById('diff-del-badge').style.display = 'none';
         }
 
+        // ── GERADOR DE DADOS BR ───────────────────────────────────────
+        const FAKE_FIRST = ['Ana','Bruno','Carla','Diego','Eduarda','Felipe','Gabriela','Henrique','Isabela','João',
+                            'Larissa','Marcelo','Natália','Otávio','Paula','Rafael','Sabrina','Thiago','Vanessa','William'];
+        const FAKE_LAST  = ['Silva','Santos','Oliveira','Souza','Rodrigues','Ferreira','Alves','Pereira','Lima','Gomes',
+                            'Costa','Ribeiro','Martins','Carvalho','Almeida','Lopes','Soares','Fernandes','Vieira','Barbosa'];
+        const FAKE_DDD   = [11,12,13,14,15,16,17,18,19,21,22,24,27,28,31,32,33,34,35,37,38,41,42,43,44,45,46,47,48,49,
+                            51,53,54,55,61,62,63,64,65,66,67,68,69,71,73,74,75,77,79,81,82,83,84,85,86,87,88,89,
+                            91,92,93,94,95,96,97,98,99];
+        const FAKE_DOMAINS = ['example.com','exemplo.com.br','teste.dev'];
+
+        const randInt   = max => Math.floor(Math.random() * max);
+        const randItem  = arr => arr[randInt(arr.length)];
+        const randDigits = n => Array.from({ length: n }, () => randInt(10));
+
+        // CPF: 9 dígitos base + 2 verificadores (pesos 10..2 e 11..2)
+        function cpfCheckDigits(base) {
+            const calc = (arr, weight) => {
+                const sum = arr.reduce((acc, d, i) => acc + d * (weight - i), 0);
+                const r = (sum * 10) % 11;
+                return r === 10 ? 0 : r;
+            };
+            const d1 = calc(base, 10);
+            return [d1, calc([...base, d1], 11)];
+        }
+
+        // CNPJ: 12 dígitos base + 2 verificadores
+        function cnpjCheckDigits(base) {
+            const W1 = [5,4,3,2,9,8,7,6,5,4,3,2];
+            const W2 = [6,5,4,3,2,9,8,7,6,5,4,3,2];
+            const calc = (arr, w) => {
+                const r = arr.reduce((acc, d, i) => acc + d * w[i], 0) % 11;
+                return r < 2 ? 0 : 11 - r;
+            };
+            const d1 = calc(base, W1);
+            return [d1, calc([...base, d1], W2)];
+        }
+
+        function isValidCpf(value) {
+            const d = String(value).replace(/\D/g, '');
+            if (d.length !== 11 || /^(\d)\1{10}$/.test(d)) return false;
+            const n = d.split('').map(Number);
+            const [d1, d2] = cpfCheckDigits(n.slice(0, 9));
+            return d1 === n[9] && d2 === n[10];
+        }
+
+        function isValidCnpj(value) {
+            const d = String(value).replace(/\D/g, '');
+            if (d.length !== 14 || /^(\d)\1{13}$/.test(d)) return false;
+            const n = d.split('').map(Number);
+            const [d1, d2] = cnpjCheckDigits(n.slice(0, 12));
+            return d1 === n[12] && d2 === n[13];
+        }
+
+        function stripAccents(s) {
+            return s.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+        }
+
+        // Cada gerador devolve { raw, masked }
+        const FAKE_FIELDS = [
+            ['CPF', () => {
+                const base = randDigits(9);
+                const raw = [...base, ...cpfCheckDigits(base)].join('');
+                return { raw, masked: raw.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4') };
+            }],
+            ['CNPJ', () => {
+                const base = [...randDigits(8), 0, 0, 0, 1];
+                const raw = [...base, ...cnpjCheckDigits(base)].join('');
+                return { raw, masked: raw.replace(/(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/, '$1.$2.$3/$4-$5') };
+            }],
+            ['CEP', () => {
+                const raw = randDigits(8).join('');
+                return { raw, masked: raw.replace(/(\d{5})(\d{3})/, '$1-$2') };
+            }],
+            ['Celular', () => {
+                const ddd = randItem(FAKE_DDD);
+                const num = `9${randDigits(8).join('')}`;
+                return { raw: `${ddd}${num}`, masked: `(${ddd}) ${num.slice(0,5)}-${num.slice(5)}` };
+            }],
+            ['Nome', () => {
+                const nome = `${randItem(FAKE_FIRST)} ${randItem(FAKE_LAST)} ${randItem(FAKE_LAST)}`;
+                return { raw: nome, masked: nome };
+            }],
+            ['E-mail', () => {
+                const local = stripAccents(`${randItem(FAKE_FIRST)}.${randItem(FAKE_LAST)}`).toLowerCase();
+                const mail = `${local}${randInt(100)}@${randItem(FAKE_DOMAINS)}`;
+                return { raw: mail, masked: mail };
+            }],
+            ['Nascimento', () => {
+                const now = new Date();
+                const d = new Date(now.getFullYear() - (18 + randInt(45)), randInt(12), 1 + randInt(28));
+                const pad = n => String(n).padStart(2, '0');
+                return {
+                    raw: `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`,
+                    masked: `${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()}`,
+                };
+            }],
+        ];
+
+        let fakeData = {};
+
+        function generateFakeData(onlyLabel) {
+            FAKE_FIELDS.forEach(([label, gen]) => {
+                if (onlyLabel && onlyLabel !== label) return;
+                fakeData[label] = gen();
+            });
+            renderFakeData();
+        }
+
+        function renderFakeData() {
+            const masked = document.getElementById('fake-mask').checked;
+            const tbody = document.getElementById('fake-rows');
+            tbody.innerHTML = '';
+
+            FAKE_FIELDS.forEach(([label]) => {
+                const value = masked ? fakeData[label].masked : fakeData[label].raw;
+
+                const tr = document.createElement('tr');
+
+                const tdLabel = document.createElement('td');
+                tdLabel.className = 'fake-label';
+                tdLabel.textContent = label;
+
+                const tdValue = document.createElement('td');
+                tdValue.className = 'fake-value';
+                tdValue.textContent = value;
+
+                const tdActions = document.createElement('td');
+                tdActions.className = 'fake-actions';
+
+                const copyBtn = document.createElement('button');
+                copyBtn.className = 'btn btn-link text-secondary p-0 border-0 me-2';
+                copyBtn.title = 'Copiar';
+                copyBtn.innerHTML = '<i class="bi bi-clipboard"></i>';
+                copyBtn.addEventListener('click', () => {
+                    navigator.clipboard.writeText(value).then(() => {
+                        copyBtn.innerHTML = '<i class="bi bi-check-lg text-success"></i>';
+                        setTimeout(() => { copyBtn.innerHTML = '<i class="bi bi-clipboard"></i>'; }, 1500);
+                    });
+                });
+
+                const againBtn = document.createElement('button');
+                againBtn.className = 'btn btn-link text-secondary p-0 border-0';
+                againBtn.title = 'Gerar outro';
+                againBtn.innerHTML = '<i class="bi bi-arrow-repeat"></i>';
+                againBtn.addEventListener('click', () => generateFakeData(label));
+
+                tdActions.append(copyBtn, againBtn);
+                tr.append(tdLabel, tdValue, tdActions);
+                tbody.appendChild(tr);
+            });
+        }
+
+        function validateDocument() {
+            const raw = document.getElementById('fake-validate-input').value;
+            const el  = document.getElementById('fake-validate-result');
+            const digits = raw.replace(/\D/g, '');
+
+            if (!digits) { el.innerHTML = '&nbsp;'; return; }
+
+            if (digits.length === 11) {
+                el.innerHTML = isValidCpf(digits)
+                    ? '<span class="text-success"><i class="bi bi-check-circle-fill me-1"></i>CPF válido</span>'
+                    : '<span class="text-danger"><i class="bi bi-x-circle-fill me-1"></i>CPF inválido (dígito verificador não confere)</span>';
+            } else if (digits.length === 14) {
+                el.innerHTML = isValidCnpj(digits)
+                    ? '<span class="text-success"><i class="bi bi-check-circle-fill me-1"></i>CNPJ válido</span>'
+                    : '<span class="text-danger"><i class="bi bi-x-circle-fill me-1"></i>CNPJ inválido (dígito verificador não confere)</span>';
+            } else {
+                el.innerHTML = `<span class="text-muted">${digits.length} dígito(s) — CPF tem 11, CNPJ tem 14.</span>`;
+            }
+        }
+
+        // ── ENCODER / DECODER ─────────────────────────────────────────
+        const HASH_OPS = ['SHA-256', 'SHA-1', 'SHA-512'];
+
+        function bytesToBase64(bytes) {
+            let bin = '';
+            const CHUNK = 0x8000; // evita estourar o limite de argumentos do apply
+            for (let i = 0; i < bytes.length; i += CHUNK) {
+                bin += String.fromCharCode.apply(null, bytes.subarray(i, i + CHUNK));
+            }
+            return btoa(bin);
+        }
+
+        function base64ToBytes(b64) {
+            const bin = atob(b64.replace(/\s/g, ''));
+            return Uint8Array.from(bin, c => c.charCodeAt(0));
+        }
+
+        function escapeHtmlEntities(s) {
+            return s.replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+        }
+
+        function unescapeHtmlEntities(s) {
+            // textarea destacado: interpreta entidades sem executar nada
+            const el = document.createElement('textarea');
+            el.innerHTML = s;
+            return el.value;
+        }
+
+        const ENCODE_OPS = {
+            base64: {
+                enc: s => bytesToBase64(new TextEncoder().encode(s)),
+                dec: s => new TextDecoder().decode(base64ToBytes(s)),
+            },
+            base64url: {
+                enc: s => bytesToBase64(new TextEncoder().encode(s)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''),
+                dec: s => new TextDecoder().decode(base64ToBytes(b64UrlPad(s))),
+            },
+            url:     { enc: encodeURIComponent, dec: decodeURIComponent },
+            urlfull: { enc: encodeURI,          dec: decodeURI },
+            html:    { enc: escapeHtmlEntities, dec: unescapeHtmlEntities },
+            hex: {
+                enc: s => [...new TextEncoder().encode(s)].map(b => b.toString(16).padStart(2,'0')).join(''),
+                dec: s => {
+                    const clean = s.replace(/(0x|[\s,])/gi, '');
+                    if (clean.length % 2 || /[^0-9a-f]/i.test(clean)) throw new Error('Hexadecimal inválido.');
+                    return new TextDecoder().decode(Uint8Array.from(clean.match(/../g) || [], h => parseInt(h, 16)));
+                },
+            },
+        };
+
+        function b64UrlPad(s) {
+            let b64 = s.replace(/-/g,'+').replace(/_/g,'/');
+            while (b64.length % 4) b64 += '=';
+            return b64;
+        }
+
+        function onEncodeOpChange() {
+            const op = document.getElementById('encode-op').value;
+            const decBtn = document.getElementById('encode-dec-btn');
+            const isHash = HASH_OPS.includes(op);
+            decBtn.disabled = isHash;
+            decBtn.title = isHash ? 'Hash é via de mão única — não há como decodificar' : '';
+        }
+
+        async function runEncode(mode) {
+            const op      = document.getElementById('encode-op').value;
+            const input   = document.getElementById('encode-input').value;
+            const outEl   = document.getElementById('encode-output');
+            const errorEl = document.getElementById('encode-error');
+
+            errorEl.classList.add('d-none');
+            if (!input) { outEl.value = ''; return; }
+
+            try {
+                if (HASH_OPS.includes(op)) {
+                    if (!window.crypto?.subtle) throw new Error('Hash indisponível: exige contexto seguro (https:// ou localhost).');
+                    const buf = await crypto.subtle.digest(op, new TextEncoder().encode(input));
+                    outEl.value = [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2,'0')).join('');
+                    return;
+                }
+                outEl.value = ENCODE_OPS[op][mode](input);
+            } catch (e) {
+                outEl.value = '';
+                errorEl.textContent = e instanceof DOMException
+                    ? 'Entrada inválida para esta operação — verifique se o conteúdo está completo e no formato certo.'
+                    : e.message;
+                errorEl.classList.remove('d-none');
+            }
+        }
+
+        function copyEncodeOutput() {
+            const value = document.getElementById('encode-output').value;
+            if (!value) return;
+            navigator.clipboard.writeText(value).then(() => {
+                const btn = document.getElementById('encode-copy-btn');
+                btn.innerHTML = '<i class="bi bi-check-lg me-1"></i>Copiado';
+                setTimeout(() => { btn.innerHTML = '<i class="bi bi-clipboard me-1"></i>Copiar'; }, 2000);
+            });
+        }
+
+        function moveEncodeOutputToInput() {
+            const outEl = document.getElementById('encode-output');
+            if (!outEl.value) return;
+            document.getElementById('encode-input').value = outEl.value;
+            outEl.value = '';
+        }
+
+        function clearEncode() {
+            document.getElementById('encode-input').value = '';
+            document.getElementById('encode-output').value = '';
+            document.getElementById('encode-error').classList.add('d-none');
+        }
+
+        // ── LINKS RÁPIDOS ─────────────────────────────────────────────
+        let quickLinks = JSON.parse(localStorage.getItem('dev_links')) || [];
+
+        function saveQuickLinks() { localStorage.setItem('dev_links', JSON.stringify(quickLinks)); }
+
+        // Só http/https: bloqueia javascript: e data: em href
+        function normalizeLinkUrl(raw) {
+            const value = raw.trim();
+            if (!value) return null;
+            const withScheme = /^[a-z][a-z0-9+.-]*:/i.test(value) ? value : `https://${value}`;
+            let url;
+            try { url = new URL(withScheme); } catch { return null; }
+            return ['http:', 'https:'].includes(url.protocol) ? url.href : null;
+        }
+
+        function showLinkError(msg) {
+            const el = document.getElementById('link-error');
+            el.textContent = msg;
+            el.classList.remove('d-none');
+        }
+
+        function addQuickLink() {
+            const nameEl = document.getElementById('link-name');
+            const urlEl  = document.getElementById('link-url');
+            document.getElementById('link-error').classList.add('d-none');
+
+            const url = normalizeLinkUrl(urlEl.value);
+            if (!url) return showLinkError('URL inválida — informe um endereço http:// ou https://.');
+
+            const name = nameEl.value.trim() || new URL(url).hostname;
+            quickLinks.push({ id: Date.now(), name, url });
+            saveQuickLinks(); renderQuickLinks();
+
+            nameEl.value = ''; urlEl.value = ''; nameEl.focus();
+        }
+
+        function deleteQuickLink(id) {
+            quickLinks = quickLinks.filter(l => l.id !== id);
+            saveQuickLinks(); renderQuickLinks();
+        }
+
+        function moveQuickLink(id, delta) {
+            const i = quickLinks.findIndex(l => l.id === id);
+            const j = i + delta;
+            if (i < 0 || j < 0 || j >= quickLinks.length) return;
+            [quickLinks[i], quickLinks[j]] = [quickLinks[j], quickLinks[i]];
+            saveQuickLinks(); renderQuickLinks();
+        }
+
+        function renderQuickLinks() {
+            const list = document.getElementById('link-list');
+            list.innerHTML = '';
+            document.getElementById('link-empty').classList.toggle('d-none', quickLinks.length > 0);
+
+            quickLinks.forEach((link, idx) => {
+                const li = document.createElement('li');
+                li.className = 'list-group-item quick-link-item d-flex justify-content-between align-items-center';
+
+                const left = document.createElement('div');
+                left.className = 'flex-grow-1 me-2 min-w-0';
+
+                const a = document.createElement('a');
+                a.href = link.url; a.target = '_blank'; a.rel = 'noopener noreferrer';
+                a.className = 'text-decoration-none d-block text-break';
+                a.textContent = link.name;
+
+                const small = document.createElement('div');
+                small.className = 'quick-link-url';
+                small.textContent = link.url;
+
+                left.append(a, small);
+
+                const actions = document.createElement('div');
+                actions.className = 'd-flex gap-1 flex-shrink-0';
+
+                const up = document.createElement('button');
+                up.className = 'btn btn-link text-secondary p-0 border-0';
+                up.title = 'Subir'; up.innerHTML = '<i class="bi bi-arrow-up"></i>';
+                up.disabled = idx === 0;
+                up.addEventListener('click', () => moveQuickLink(link.id, -1));
+
+                const down = document.createElement('button');
+                down.className = 'btn btn-link text-secondary p-0 border-0';
+                down.title = 'Descer'; down.innerHTML = '<i class="bi bi-arrow-down"></i>';
+                down.disabled = idx === quickLinks.length - 1;
+                down.addEventListener('click', () => moveQuickLink(link.id, 1));
+
+                const del = document.createElement('button');
+                del.className = 'btn btn-link text-danger p-0 border-0';
+                del.title = 'Excluir'; del.innerHTML = '<i class="bi bi-trash3-fill"></i>';
+                del.addEventListener('click', () => deleteQuickLink(link.id));
+
+                actions.append(up, down, del);
+                li.append(left, actions);
+                list.appendChild(li);
+            });
+        }
+
         // ── RESET ─────────────────────────────────────────────────────
         function resetApp() {
-            if (!confirm('Resetar o dashboard?\n\nTodos os dados serão apagados:\n• Tarefas\n• Notas\n• Ordem dos cards\n• Estado dos módulos\n• Histórico da API\n\nO tema atual será mantido.')) return;
+            if (!confirm('Resetar o dashboard?\n\nTodos os dados serão apagados:\n• Tarefas (e suas subtarefas)\n• Notas\n• Links rápidos\n• Ordem dos cards\n• Estado dos módulos\n• Histórico da API\n\nO tema atual será mantido.')) return;
             const theme = localStorage.getItem('dev_theme');
             localStorage.clear();
             if (theme) localStorage.setItem('dev_theme', theme);
