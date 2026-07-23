@@ -158,6 +158,39 @@
         [data-bs-theme="dark"] .card-header.bg-jwt .btn { color: #ffa657 !important; }
         [data-bs-theme="dark"] .jwt-box { background: #0d1117; border-color: #30363d; }
         [data-bs-theme="dark"] .jwt-claim-table td:first-child { color: #79c0ff; }
+
+        /* ── DIFF DE TEXTO / JSON ─────────────────────────────────── */
+        .card-header.bg-diff { background-color: #0f766e; color: #fff; }
+        .btn-diff { background-color: #0f766e; border-color: #0f766e; color: #fff; }
+        .btn-diff:hover, .btn-diff:focus { background-color: #0c5d57; border-color: #0c5d57; color: #fff; }
+        .diff-out {
+            background: #f8f9fa; border: 1px solid #dee2e6; border-radius: 6px;
+            overflow: auto; max-height: 300px; flex: 1; min-height: 90px;
+            font-family: 'Cascadia Code', 'Consolas', 'Courier New', monospace; font-size: 0.78rem;
+        }
+        .diff-row { display: flex; align-items: flex-start; white-space: pre-wrap; word-break: break-word; }
+        .diff-ln {
+            flex: 0 0 2.8em; text-align: right; padding: 0 6px; color: #8c959f;
+            user-select: none; background: rgba(0,0,0,0.03);
+        }
+        .diff-sign { flex: 0 0 1.2em; text-align: center; user-select: none; }
+        .diff-text { flex: 1 1 auto; padding-right: 8px; }
+        .diff-add { background: #e6ffec; }
+        .diff-del { background: #ffebe9; }
+        .diff-add .diff-sign { color: #1a7f37; }
+        .diff-del .diff-sign { color: #cf222e; }
+        .diff-skip { background: #eef2f5; color: #6e7781; font-style: italic; padding: 1px 8px; }
+
+        [data-bs-theme="dark"] .card-header.bg-diff { background-color: #0a3d38 !important; border-bottom: 1px solid #0f766e !important; color: #5eead4 !important; }
+        [data-bs-theme="dark"] .card-header.bg-diff h5,
+        [data-bs-theme="dark"] .card-header.bg-diff .btn { color: #5eead4 !important; }
+        [data-bs-theme="dark"] .diff-out { background: #0d1117; border-color: #30363d; }
+        [data-bs-theme="dark"] .diff-ln { background: rgba(255,255,255,0.03); color: #6e7681; }
+        [data-bs-theme="dark"] .diff-add { background: rgba(46,160,67,0.18); }
+        [data-bs-theme="dark"] .diff-del { background: rgba(248,81,73,0.18); }
+        [data-bs-theme="dark"] .diff-add .diff-sign { color: #7ee787; }
+        [data-bs-theme="dark"] .diff-del .diff-sign { color: #ff7b72; }
+        [data-bs-theme="dark"] .diff-skip { background: #161b22; color: #6e7681; }
     </style>
 
     <script>
@@ -247,9 +280,15 @@
                             </div>
                         </li>
                         <li>
-                            <div class="form-check form-switch">
+                            <div class="form-check form-switch mb-2">
                                 <input class="form-check-input toggle-module" type="checkbox" id="chk-jwt" data-target="mod-jwt" checked>
                                 <label class="form-check-label" for="chk-jwt">Decodificador JWT</label>
+                            </div>
+                        </li>
+                        <li>
+                            <div class="form-check form-switch">
+                                <input class="form-check-input toggle-module" type="checkbox" id="chk-diff" data-target="mod-diff" checked>
+                                <label class="form-check-label" for="chk-diff">Diff de Texto / JSON</label>
                             </div>
                         </li>
                     </ul>
@@ -563,6 +602,71 @@
                             <i class="bi bi-exclamation-triangle-fill me-1"></i>
                             A assinatura <strong>não é verificada</strong> (exige a chave do servidor). Decodificação 100% local — o token não sai do navegador nem é salvo.
                         </div>
+
+                    </div>
+                </div>
+            </div>
+
+            <!-- CARD: DIFF DE TEXTO / JSON -->
+            <div class="col-12 col-xl-6" id="mod-diff" draggable="true">
+                <div class="card h-100 shadow-sm card-module">
+                    <div class="card-header bg-diff d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0 d-flex align-items-center gap-2">
+                            <i class="bi bi-grip-vertical drag-handle fs-5"></i>
+                            <i class="bi bi-file-diff"></i>Diff de Texto / JSON
+                        </h5>
+                        <button class="btn btn-sm close-card" data-trigger="chk-diff" style="color:inherit"><i class="bi bi-x-lg"></i></button>
+                    </div>
+                    <div class="card-body d-flex flex-column gap-2">
+
+                        <div class="row g-2">
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold mb-1">Original</label>
+                                <textarea id="diff-left" class="form-control form-control-sm font-monospace" rows="5"
+                                    placeholder="Cole aqui o texto/JSON original..."></textarea>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold mb-1">Modificado</label>
+                                <textarea id="diff-right" class="form-control form-control-sm font-monospace" rows="5"
+                                    placeholder="Cole aqui a versão para comparar..."></textarea>
+                            </div>
+                        </div>
+
+                        <div class="d-flex gap-3 flex-wrap small">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="diff-opt-ws">
+                                <label class="form-check-label" for="diff-opt-ws">Ignorar espaços</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="diff-opt-case">
+                                <label class="form-check-label" for="diff-opt-case">Ignorar maiúsc./minúsc.</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="diff-opt-sort" checked>
+                                <label class="form-check-label" for="diff-opt-sort" title="Ao formatar, ordena as chaves do JSON alfabeticamente">Ordenar chaves (JSON)</label>
+                            </div>
+                        </div>
+
+                        <div class="d-flex gap-2 align-items-center flex-wrap">
+                            <button onclick="runDiff()" class="btn btn-sm btn-diff">
+                                <i class="bi bi-arrow-left-right me-1"></i>Comparar
+                            </button>
+                            <button onclick="formatDiffJson()" class="btn btn-sm btn-outline-success" title="Formata os dois lados como JSON antes de comparar">
+                                <i class="bi bi-braces me-1"></i>Formatar JSON
+                            </button>
+                            <button onclick="swapDiffSides()" class="btn btn-sm btn-outline-secondary" title="Trocar os lados">
+                                <i class="bi bi-arrow-down-up"></i>
+                            </button>
+                            <button onclick="clearDiff()" class="btn btn-sm btn-outline-danger">
+                                <i class="bi bi-x-lg me-1"></i>Limpar
+                            </button>
+                            <span id="diff-add-badge" class="badge bg-success ms-auto" style="display:none!important"></span>
+                            <span id="diff-del-badge" class="badge bg-danger" style="display:none!important"></span>
+                        </div>
+
+                        <div id="diff-status" class="small"></div>
+
+                        <div id="diff-output" class="diff-out d-none"></div>
 
                     </div>
                 </div>
@@ -1537,6 +1641,221 @@
                 btn.innerHTML = '<i class="bi bi-check-lg"></i> Copiado';
                 setTimeout(() => { btn.innerHTML = '<i class="bi bi-clipboard"></i> Copiar payload'; }, 2000);
             });
+        }
+
+        // ── DIFF DE TEXTO / JSON ──────────────────────────────────────
+        const DIFF_CONTEXT = 3;        // linhas iguais mantidas ao redor de cada mudança
+        const DIFF_CELL_LIMIT = 4e6;   // teto da matriz LCS (~16 MB) antes do modo simplificado
+
+        function splitDiffLines(text) {
+            return text.replace(/\r\n?/g, '\n').split('\n');
+        }
+
+        function diffNormalizer() {
+            const ignoreWs   = document.getElementById('diff-opt-ws').checked;
+            const ignoreCase = document.getElementById('diff-opt-case').checked;
+            return line => {
+                let s = line;
+                if (ignoreWs)   s = s.replace(/\s+/g, ' ').trim();
+                if (ignoreCase) s = s.toLowerCase();
+                return s;
+            };
+        }
+
+        // LCS por linha, com corte de prefixo/sufixo comum para segurar o custo
+        function diffLines(aKeys, bKeys) {
+            const ops = [];
+            const aLen = aKeys.length, bLen = bKeys.length;
+
+            let start = 0;
+            while (start < aLen && start < bLen && aKeys[start] === bKeys[start]) start++;
+
+            let aEnd = aLen, bEnd = bLen;
+            while (aEnd > start && bEnd > start && aKeys[aEnd - 1] === bKeys[bEnd - 1]) { aEnd--; bEnd--; }
+
+            for (let i = 0; i < start; i++) ops.push({ t: 'eq', a: i, b: i });
+
+            const m = aEnd - start, n = bEnd - start;
+            let simplified = false;
+
+            if (m === 0 || n === 0 || m * n > DIFF_CELL_LIMIT) {
+                simplified = m > 0 && n > 0;
+                for (let i = start; i < aEnd; i++) ops.push({ t: 'del', a: i });
+                for (let j = start; j < bEnd; j++) ops.push({ t: 'add', b: j });
+            } else {
+                const w  = n + 1;
+                const dp = new Uint32Array((m + 1) * w);
+                for (let i = m - 1; i >= 0; i--) {
+                    for (let j = n - 1; j >= 0; j--) {
+                        dp[i * w + j] = aKeys[start + i] === bKeys[start + j]
+                            ? dp[(i + 1) * w + j + 1] + 1
+                            : Math.max(dp[(i + 1) * w + j], dp[i * w + j + 1]);
+                    }
+                }
+                let i = 0, j = 0;
+                while (i < m && j < n) {
+                    if (aKeys[start + i] === bKeys[start + j]) { ops.push({ t: 'eq', a: start + i, b: start + j }); i++; j++; }
+                    else if (dp[(i + 1) * w + j] >= dp[i * w + j + 1]) { ops.push({ t: 'del', a: start + i }); i++; }
+                    else { ops.push({ t: 'add', b: start + j }); j++; }
+                }
+                while (i < m) { ops.push({ t: 'del', a: start + i }); i++; }
+                while (j < n) { ops.push({ t: 'add', b: start + j }); j++; }
+            }
+
+            for (let i = aEnd; i < aLen; i++) ops.push({ t: 'eq', a: i, b: bEnd + (i - aEnd) });
+
+            return { ops, simplified };
+        }
+
+        function runDiff() {
+            const leftRaw  = document.getElementById('diff-left').value;
+            const rightRaw = document.getElementById('diff-right').value;
+            const statusEl = document.getElementById('diff-status');
+            const outEl    = document.getElementById('diff-output');
+            const addBadge = document.getElementById('diff-add-badge');
+            const delBadge = document.getElementById('diff-del-badge');
+
+            statusEl.innerHTML = '';
+            outEl.classList.add('d-none');
+            outEl.innerHTML = '';
+            addBadge.style.display = 'none';
+            delBadge.style.display = 'none';
+
+            if (!leftRaw.trim() && !rightRaw.trim()) {
+                statusEl.innerHTML = '<span class="text-muted fst-italic">Cole conteúdo nos dois lados para comparar.</span>';
+                return;
+            }
+
+            // Lado vazio vira zero linhas (e não uma linha em branco), evitando ruído no diff
+            const aLines = leftRaw.trim()  ? splitDiffLines(leftRaw)  : [];
+            const bLines = rightRaw.trim() ? splitDiffLines(rightRaw) : [];
+            const norm   = diffNormalizer();
+            const { ops, simplified } = diffLines(aLines.map(norm), bLines.map(norm));
+
+            const added   = ops.filter(o => o.t === 'add').length;
+            const removed = ops.filter(o => o.t === 'del').length;
+
+            if (!added && !removed) {
+                statusEl.innerHTML = '<span class="text-success"><i class="bi bi-check-circle-fill me-1"></i>Sem diferenças — os dois lados são idênticos.</span>';
+                return;
+            }
+
+            addBadge.textContent = `+${added}`;
+            delBadge.textContent = `−${removed}`;
+            addBadge.style.removeProperty('display');
+            delBadge.style.removeProperty('display');
+
+            if (simplified) {
+                statusEl.innerHTML = '<span class="text-warning"><i class="bi bi-exclamation-triangle-fill me-1"></i>Conteúdo grande demais para alinhar linha a linha — exibindo remoções e inclusões em bloco.</span>';
+            }
+
+            renderDiff(ops, aLines, bLines);
+            outEl.classList.remove('d-none');
+        }
+
+        function renderDiff(ops, aLines, bLines) {
+            const outEl = document.getElementById('diff-output');
+            const frag  = document.createDocumentFragment();
+
+            // Marca quais linhas iguais ficam visíveis (contexto ao redor das mudanças)
+            const keep = new Array(ops.length).fill(false);
+            ops.forEach((op, idx) => {
+                if (op.t === 'eq') return;
+                const from = Math.max(0, idx - DIFF_CONTEXT);
+                const to   = Math.min(ops.length - 1, idx + DIFF_CONTEXT);
+                for (let k = from; k <= to; k++) keep[k] = true;
+            });
+
+            const makeRow = (op) => {
+                const row = document.createElement('div');
+                row.className = 'diff-row' + (op.t === 'add' ? ' diff-add' : op.t === 'del' ? ' diff-del' : '');
+
+                const lnA = document.createElement('span');
+                lnA.className = 'diff-ln';
+                lnA.textContent = op.a !== undefined ? op.a + 1 : '';
+
+                const lnB = document.createElement('span');
+                lnB.className = 'diff-ln';
+                lnB.textContent = op.b !== undefined ? op.b + 1 : '';
+
+                const sign = document.createElement('span');
+                sign.className = 'diff-sign';
+                sign.textContent = op.t === 'add' ? '+' : op.t === 'del' ? '−' : ' ';
+
+                const text = document.createElement('span');
+                text.className = 'diff-text';
+                text.textContent = op.t === 'add' ? bLines[op.b] : aLines[op.a];
+
+                row.append(lnA, lnB, sign, text);
+                return row;
+            };
+
+            let skipped = 0;
+            const flushSkip = () => {
+                if (!skipped) return;
+                const el = document.createElement('div');
+                el.className = 'diff-skip';
+                el.textContent = `⋯ ${skipped} linha${skipped > 1 ? 's' : ''} sem alteração`;
+                frag.appendChild(el);
+                skipped = 0;
+            };
+
+            ops.forEach((op, idx) => {
+                if (op.t === 'eq' && !keep[idx]) { skipped++; return; }
+                flushSkip();
+                frag.appendChild(makeRow(op));
+            });
+            flushSkip();
+
+            outEl.appendChild(frag);
+        }
+
+        function sortJsonKeys(value) {
+            if (Array.isArray(value)) return value.map(sortJsonKeys);
+            if (value && typeof value === 'object') {
+                return Object.keys(value).sort().reduce((acc, k) => { acc[k] = sortJsonKeys(value[k]); return acc; }, {});
+            }
+            return value;
+        }
+
+        function formatDiffJson() {
+            const sortKeys = document.getElementById('diff-opt-sort').checked;
+            const statusEl = document.getElementById('diff-status');
+            const sides = [
+                ['diff-left',  'Original'],
+                ['diff-right', 'Modificado'],
+            ];
+
+            for (const [id, label] of sides) {
+                const el  = document.getElementById(id);
+                const raw = el.value.trim();
+                if (!raw) continue;
+                try {
+                    const parsed = JSON.parse(raw);
+                    el.value = JSON.stringify(sortKeys ? sortJsonKeys(parsed) : parsed, null, 2);
+                } catch {
+                    statusEl.innerHTML = `<span class="text-danger"><i class="bi bi-x-circle-fill me-1"></i>Lado "${label}" não é um JSON válido.</span>`;
+                    return;
+                }
+            }
+            runDiff();
+        }
+
+        function swapDiffSides() {
+            const left  = document.getElementById('diff-left');
+            const right = document.getElementById('diff-right');
+            [left.value, right.value] = [right.value, left.value];
+            if (!document.getElementById('diff-output').classList.contains('d-none')) runDiff();
+        }
+
+        function clearDiff() {
+            document.getElementById('diff-left').value = '';
+            document.getElementById('diff-right').value = '';
+            document.getElementById('diff-status').innerHTML = '';
+            document.getElementById('diff-output').classList.add('d-none');
+            document.getElementById('diff-output').innerHTML = '';
+            document.getElementById('diff-add-badge').style.display = 'none';
+            document.getElementById('diff-del-badge').style.display = 'none';
         }
 
         // ── RESET ─────────────────────────────────────────────────────
