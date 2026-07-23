@@ -134,6 +134,30 @@
         [data-bs-theme="dark"] .card-header.bg-pdf h5,
         [data-bs-theme="dark"] .card-header.bg-pdf .btn { color: #c4a7ff !important; }
         [data-bs-theme="dark"] .b64-preview { border-color: #30363d; background: #0d1117; }
+
+        /* ── JWT DECODER ──────────────────────────────────────────── */
+        .card-header.bg-jwt { background-color: #c2410c; color: #fff; }
+        .jwt-box {
+            background: #f8f9fa; border: 1px solid #dee2e6; border-radius: 6px;
+            padding: 8px 10px; max-height: 200px; overflow-y: auto;
+        }
+        .jwt-pre {
+            font-family: 'Cascadia Code', 'Consolas', 'Courier New', monospace;
+            font-size: 0.78rem; white-space: pre-wrap; word-break: break-word; margin: 0;
+        }
+        .jwt-label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600; }
+        .jwt-sig { word-break: break-all; font-size: 0.72rem; }
+        .jwt-claim-table td { padding: 2px 8px 2px 0; font-size: 0.78rem; vertical-align: top; }
+        .jwt-claim-table td:first-child {
+            font-family: 'Cascadia Code', 'Consolas', 'Courier New', monospace;
+            white-space: nowrap; color: #0550ae;
+        }
+
+        [data-bs-theme="dark"] .card-header.bg-jwt { background-color: #4a1d0a !important; border-bottom: 1px solid #c2410c !important; color: #ffa657 !important; }
+        [data-bs-theme="dark"] .card-header.bg-jwt h5,
+        [data-bs-theme="dark"] .card-header.bg-jwt .btn { color: #ffa657 !important; }
+        [data-bs-theme="dark"] .jwt-box { background: #0d1117; border-color: #30363d; }
+        [data-bs-theme="dark"] .jwt-claim-table td:first-child { color: #79c0ff; }
     </style>
 
     <script>
@@ -217,9 +241,15 @@
                             </div>
                         </li>
                         <li>
-                            <div class="form-check form-switch">
+                            <div class="form-check form-switch mb-2">
                                 <input class="form-check-input toggle-module" type="checkbox" id="chk-base64pdf" data-target="mod-base64pdf" checked>
                                 <label class="form-check-label" for="chk-base64pdf">Base64 → PDF</label>
+                            </div>
+                        </li>
+                        <li>
+                            <div class="form-check form-switch">
+                                <input class="form-check-input toggle-module" type="checkbox" id="chk-jwt" data-target="mod-jwt" checked>
+                                <label class="form-check-label" for="chk-jwt">Decodificador JWT</label>
                             </div>
                         </li>
                     </ul>
@@ -471,6 +501,67 @@
 
                         <div id="b64-preview-wrap" class="d-none flex-grow-1">
                             <iframe id="b64-preview" class="b64-preview" title="Preview do PDF"></iframe>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+
+            <!-- CARD: JWT DECODER -->
+            <div class="col-12 col-xl-6" id="mod-jwt" draggable="true">
+                <div class="card h-100 shadow-sm card-module">
+                    <div class="card-header bg-jwt d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0 d-flex align-items-center gap-2">
+                            <i class="bi bi-grip-vertical drag-handle fs-5"></i>
+                            <i class="bi bi-shield-lock-fill"></i>Decodificador JWT
+                        </h5>
+                        <button class="btn btn-sm close-card" data-trigger="chk-jwt" style="color:inherit"><i class="bi bi-x-lg"></i></button>
+                    </div>
+                    <div class="card-body d-flex flex-column gap-2">
+
+                        <textarea id="jwt-input" class="form-control form-control-sm font-monospace" rows="3"
+                            placeholder="Cole o token JWT aqui (eyJhbGciOi...)" oninput="decodeJwt()"></textarea>
+
+                        <div class="d-flex gap-2 align-items-center flex-wrap">
+                            <button onclick="clearJwt()" class="btn btn-sm btn-outline-secondary">
+                                <i class="bi bi-x-lg me-1"></i>Limpar
+                            </button>
+                            <span id="jwt-alg-badge" class="badge bg-secondary" style="display:none!important"></span>
+                            <span id="jwt-exp-badge" class="badge bg-secondary" style="display:none!important"></span>
+                            <button id="jwt-copy-btn" class="btn btn-sm btn-outline-secondary ms-auto" onclick="copyJwtPayload()" style="display:none!important">
+                                <i class="bi bi-clipboard"></i> Copiar payload
+                            </button>
+                        </div>
+
+                        <div id="jwt-error" class="alert alert-danger py-1 px-2 mb-0 small d-none"></div>
+
+                        <div id="jwt-result" class="d-none d-flex flex-column gap-2">
+
+                            <div>
+                                <div class="jwt-label text-secondary mb-1">Header</div>
+                                <div class="jwt-box"><pre id="jwt-header" class="jwt-pre"></pre></div>
+                            </div>
+
+                            <div>
+                                <div class="jwt-label text-secondary mb-1">Payload</div>
+                                <div class="jwt-box"><pre id="jwt-payload" class="jwt-pre"></pre></div>
+                            </div>
+
+                            <div id="jwt-claims-wrap" class="d-none">
+                                <div class="jwt-label text-secondary mb-1">Claims interpretadas</div>
+                                <table class="jwt-claim-table"><tbody id="jwt-claims"></tbody></table>
+                            </div>
+
+                            <div>
+                                <div class="jwt-label text-secondary mb-1">Assinatura</div>
+                                <div class="jwt-box"><span id="jwt-signature" class="font-monospace jwt-sig text-muted"></span></div>
+                            </div>
+
+                        </div>
+
+                        <div class="alert alert-warning py-1 px-2 mb-0 small mt-auto">
+                            <i class="bi bi-exclamation-triangle-fill me-1"></i>
+                            A assinatura <strong>não é verificada</strong> (exige a chave do servidor). Decodificação 100% local — o token não sai do navegador nem é salvo.
                         </div>
 
                     </div>
@@ -1300,6 +1391,152 @@
             prevWrap.classList.add('d-none');
             document.getElementById('b64-preview').src = '';
             if (b64PdfUrl) { URL.revokeObjectURL(b64PdfUrl); b64PdfUrl = null; }
+        }
+
+        // ── JWT DECODER ───────────────────────────────────────────────
+        // Decodifica Base64URL preservando acentuação (UTF-8)
+        function b64UrlDecode(segment) {
+            let b64 = segment.replace(/-/g, '+').replace(/_/g, '/');
+            while (b64.length % 4) b64 += '=';
+            const binary = atob(b64); // lança se inválido
+            const bytes = Uint8Array.from(binary, c => c.charCodeAt(0));
+            return new TextDecoder('utf-8').decode(bytes);
+        }
+
+        function formatDuration(ms) {
+            const s = Math.floor(Math.abs(ms) / 1000);
+            const d = Math.floor(s / 86400);
+            const h = Math.floor((s % 86400) / 3600);
+            const m = Math.floor((s % 3600) / 60);
+            if (d) return `${d}d ${h}h`;
+            if (h) return `${h}h ${m}min`;
+            if (m) return `${m}min`;
+            return `${s}s`;
+        }
+
+        function decodeJwt() {
+            const raw       = document.getElementById('jwt-input').value.trim();
+            const errorEl   = document.getElementById('jwt-error');
+            const resultEl  = document.getElementById('jwt-result');
+            const algBadge  = document.getElementById('jwt-alg-badge');
+            const expBadge  = document.getElementById('jwt-exp-badge');
+            const copyBtn   = document.getElementById('jwt-copy-btn');
+
+            errorEl.classList.add('d-none');
+            resultEl.classList.add('d-none');
+            algBadge.style.display = 'none';
+            expBadge.style.display = 'none';
+            copyBtn.style.display  = 'none';
+
+            if (!raw) return;
+
+            // Tolera prefixo "Bearer " colado junto do header Authorization
+            const token = raw.replace(/^Bearer\s+/i, '').trim();
+            const parts = token.split('.');
+
+            const fail = msg => {
+                errorEl.textContent = msg;
+                errorEl.classList.remove('d-none');
+            };
+
+            if (parts.length !== 3) {
+                return fail(`Token malformado: esperado 3 segmentos separados por ponto, encontrado ${parts.length}.`);
+            }
+
+            let header, payload;
+            try {
+                header = JSON.parse(b64UrlDecode(parts[0]));
+            } catch {
+                return fail('Header inválido — não foi possível decodificar o 1º segmento como JSON.');
+            }
+            try {
+                payload = JSON.parse(b64UrlDecode(parts[1]));
+            } catch {
+                return fail('Payload inválido — não foi possível decodificar o 2º segmento como JSON.');
+            }
+
+            document.getElementById('jwt-header').innerHTML  = syntaxHighlight(JSON.stringify(header, null, 2));
+            document.getElementById('jwt-payload').innerHTML = syntaxHighlight(JSON.stringify(payload, null, 2));
+            document.getElementById('jwt-signature').textContent = parts[2] || '(vazia)';
+
+            // Badge do algoritmo
+            algBadge.textContent = `alg: ${header.alg || '?'}`;
+            algBadge.className = `badge ${header.alg === 'none' ? 'bg-danger' : 'bg-dark'}`;
+            algBadge.style.removeProperty('display');
+
+            // Badge de expiração
+            if (typeof payload.exp === 'number') {
+                const diff = payload.exp * 1000 - Date.now();
+                if (diff <= 0) {
+                    expBadge.textContent = `Expirado há ${formatDuration(diff)}`;
+                    expBadge.className = 'badge bg-danger';
+                } else {
+                    expBadge.textContent = `Expira em ${formatDuration(diff)}`;
+                    expBadge.className = diff < 5 * 60 * 1000 ? 'badge bg-warning text-dark' : 'badge bg-success';
+                }
+            } else {
+                expBadge.textContent = 'Sem exp';
+                expBadge.className = 'badge bg-secondary';
+            }
+            expBadge.style.removeProperty('display');
+
+            renderJwtClaims(payload);
+
+            copyBtn.style.removeProperty('display');
+            resultEl.classList.remove('d-none');
+        }
+
+        const JWT_CLAIM_LABELS = {
+            iss: 'Emissor (iss)', sub: 'Sujeito (sub)', aud: 'Audiência (aud)',
+            jti: 'ID do token (jti)', azp: 'Cliente autorizado (azp)', scope: 'Escopo (scope)',
+        };
+        const JWT_TIME_CLAIMS = {
+            exp: 'Expira em (exp)', iat: 'Emitido em (iat)', nbf: 'Válido a partir de (nbf)', auth_time: 'Autenticado em (auth_time)',
+        };
+
+        function renderJwtClaims(payload) {
+            const tbody = document.getElementById('jwt-claims');
+            const wrap  = document.getElementById('jwt-claims-wrap');
+            tbody.innerHTML = '';
+
+            const addRow = (label, value) => {
+                const tr = document.createElement('tr');
+                const tdLabel = document.createElement('td');
+                tdLabel.textContent = label;
+                const tdValue = document.createElement('td');
+                tdValue.textContent = value;
+                tdValue.className = 'text-break';
+                tr.appendChild(tdLabel); tr.appendChild(tdValue);
+                tbody.appendChild(tr);
+            };
+
+            Object.entries(JWT_TIME_CLAIMS).forEach(([key, label]) => {
+                if (typeof payload[key] !== 'number') return;
+                const date = new Date(payload[key] * 1000);
+                const diff = date.getTime() - Date.now();
+                const rel  = diff >= 0 ? `daqui a ${formatDuration(diff)}` : `há ${formatDuration(diff)}`;
+                addRow(label, `${date.toLocaleString('pt-BR')} (${rel})`);
+            });
+
+            Object.entries(JWT_CLAIM_LABELS).forEach(([key, label]) => {
+                if (payload[key] === undefined) return;
+                addRow(label, Array.isArray(payload[key]) ? payload[key].join(', ') : String(payload[key]));
+            });
+
+            wrap.classList.toggle('d-none', tbody.children.length === 0);
+        }
+
+        function clearJwt() {
+            document.getElementById('jwt-input').value = '';
+            decodeJwt();
+        }
+
+        function copyJwtPayload() {
+            navigator.clipboard.writeText(document.getElementById('jwt-payload').textContent).then(() => {
+                const btn = document.getElementById('jwt-copy-btn');
+                btn.innerHTML = '<i class="bi bi-check-lg"></i> Copiado';
+                setTimeout(() => { btn.innerHTML = '<i class="bi bi-clipboard"></i> Copiar payload'; }, 2000);
+            });
         }
 
         // ── RESET ─────────────────────────────────────────────────────
