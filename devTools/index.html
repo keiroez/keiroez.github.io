@@ -12,6 +12,12 @@
         .card-module { transition: box-shadow 0.2s; min-height: 350px; }
         .card-module:hover { box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
         .task-done { text-decoration: line-through; color: #6c757d; }
+
+        /* ── TAREFAS: DETALHES / SUBTAREFAS ───────────────────────── */
+        .task-progress { height: 4px; margin-top: 4px; }
+        .subtask-item { padding: 6px 8px; }
+        .subtask-done { text-decoration: line-through; color: #6c757d; }
+        .task-meta-badge { font-size: 0.7rem; }
         .ts-result {
             font-family: 'Cascadia Code', 'Consolas', 'Courier New', monospace;
             font-size: 0.85rem; background: #f8f9fa; border-radius: 6px;
@@ -94,6 +100,10 @@
         [data-bs-theme="dark"] .dropdown-item { color: #c9d1d9; }
         [data-bs-theme="dark"] .dropdown-item:hover { background-color: #21262d; color: #e6edf3; }
         [data-bs-theme="dark"] .dropdown-header { color: #7d8590; }
+
+        [data-bs-theme="dark"] .modal-content { background-color: #161b22; border-color: #30363d; }
+        [data-bs-theme="dark"] .modal-header,
+        [data-bs-theme="dark"] .modal-footer { border-color: #21262d; }
 
         [data-bs-theme="dark"] .ts-result { background: #0d1117; border: 1px solid #30363d; color: #7ee787; }
         [data-bs-theme="dark"] .api-response-wrap { background: #0d1117; border-color: #30363d; }
@@ -470,6 +480,59 @@
         </div>
     </div>
 
+    <!-- MODAL: DETALHES DA TAREFA -->
+    <div class="modal fade" id="taskDetailModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title d-flex align-items-center gap-2">
+                        <i class="bi bi-info-circle-fill text-info"></i>
+                        <span id="td-title">Detalhes da Tarefa</span>
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+                </div>
+                <div class="modal-body">
+
+                    <div id="td-redmine-wrap" class="mb-3 d-none">
+                        <a id="td-redmine-link" href="#" target="_blank" rel="noopener noreferrer" class="badge bg-danger text-decoration-none">
+                            <i class="bi bi-bug-fill me-1"></i>Abrir no Redmine
+                        </a>
+                    </div>
+
+                    <label class="form-label fw-semibold small mb-1">
+                        <i class="bi bi-card-text me-1"></i>Detalhes / observações
+                    </label>
+                    <textarea id="td-notes" class="form-control form-control-sm mb-3" rows="4"
+                        placeholder="Contexto, links, passos de reprodução, payloads..." oninput="saveTaskNotes()"></textarea>
+
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <label class="form-label fw-semibold small mb-0">
+                            <i class="bi bi-list-check me-1"></i>Subtarefas
+                        </label>
+                        <span id="td-progress-label" class="badge bg-secondary task-meta-badge">0/0</span>
+                    </div>
+
+                    <div class="progress task-progress mb-3">
+                        <div id="td-progress-bar" class="progress-bar bg-primary" style="width:0%"></div>
+                    </div>
+
+                    <div class="input-group input-group-sm mb-3">
+                        <input type="text" id="td-subtask-input" class="form-control"
+                            placeholder="Nova subtarefa..." onkeydown="if(event.key==='Enter') addSubtask()">
+                        <button class="btn btn-primary" onclick="addSubtask()"><i class="bi bi-plus-lg"></i></button>
+                    </div>
+
+                    <ul class="list-group" id="td-subtask-list"></ul>
+                    <p id="td-subtask-empty" class="text-muted fst-italic small mb-0 d-none">Nenhuma subtarefa ainda.</p>
+
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Fechar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script>
         // ── TEMA ──────────────────────────────────────────────────────
@@ -627,7 +690,10 @@
                 li.className = 'list-group-item d-flex justify-content-between align-items-center py-2';
 
                 const left = document.createElement('div');
-                left.className = 'd-flex align-items-center flex-grow-1 me-2 min-w-0';
+                left.className = 'flex-grow-1 me-2 min-w-0';
+
+                const topRow = document.createElement('div');
+                topRow.className = 'd-flex align-items-center';
 
                 const cb = document.createElement('input');
                 cb.type = 'checkbox'; cb.className = 'form-check-input me-2 mt-0 shadow-none flex-shrink-0';
@@ -637,18 +703,51 @@
                 span.className = (task.done ? 'task-done ' : '') + 'text-break';
                 span.textContent = task.title;
 
-                left.appendChild(cb); left.appendChild(span);
+                topRow.appendChild(cb); topRow.appendChild(span);
+
+                const subs = task.subtasks || [];
+                if (subs.length) {
+                    const doneCount = subs.filter(s => s.done).length;
+                    const badge = document.createElement('span');
+                    badge.className = `badge ${doneCount === subs.length ? 'bg-success' : 'bg-secondary'} task-meta-badge ms-2 flex-shrink-0`;
+                    badge.innerHTML = `<i class="bi bi-list-check me-1"></i>${doneCount}/${subs.length}`;
+                    topRow.appendChild(badge);
+                }
+
+                if (task.notes && task.notes.trim()) {
+                    const noteIcon = document.createElement('i');
+                    noteIcon.className = 'bi bi-card-text text-secondary ms-2 flex-shrink-0';
+                    noteIcon.title = 'Possui detalhes';
+                    topRow.appendChild(noteIcon);
+                }
 
                 if (task.redmine) {
                     const a = document.createElement('a');
                     a.href = task.redmine; a.target = '_blank'; a.rel = 'noopener noreferrer';
                     a.className = 'badge bg-danger text-decoration-none ms-2 flex-shrink-0';
                     a.innerHTML = '<i class="bi bi-bug-fill me-1"></i>Redmine';
-                    left.appendChild(a);
+                    topRow.appendChild(a);
+                }
+
+                left.appendChild(topRow);
+
+                if (subs.length) {
+                    const doneCount = subs.filter(s => s.done).length;
+                    const bar = document.createElement('div');
+                    bar.className = 'progress task-progress';
+                    bar.innerHTML = `<div class="progress-bar ${doneCount === subs.length ? 'bg-success' : 'bg-primary'}" style="width:${(doneCount / subs.length) * 100}%"></div>`;
+                    left.appendChild(bar);
                 }
 
                 const actions = document.createElement('div');
                 actions.className = 'd-flex gap-1 flex-shrink-0';
+
+                const infoBtn = document.createElement('button');
+                infoBtn.className = 'btn btn-link text-info p-0 border-0';
+                infoBtn.title = 'Detalhes e subtarefas';
+                infoBtn.innerHTML = '<i class="bi bi-info-circle-fill"></i>';
+                infoBtn.addEventListener('click', () => openTaskDetails(task.id));
+                actions.appendChild(infoBtn);
 
                 const editBtn = document.createElement('button');
                 editBtn.className = 'btn btn-link text-secondary p-0 border-0';
@@ -722,6 +821,168 @@
         }
 
         function saveTasks() { localStorage.setItem('dev_tasks', JSON.stringify(tasks)); }
+
+        // ── DETALHES DA TAREFA (MODAL + SUBTAREFAS) ───────────────────
+        let currentTaskId = null;
+        let taskDetailModal = null;
+
+        function openTaskDetails(id) {
+            const task = tasks.find(t => t.id === id);
+            if (!task) return;
+            currentTaskId = id;
+
+            document.getElementById('td-title').textContent = task.title;
+            document.getElementById('td-notes').value = task.notes || '';
+
+            const redmineWrap = document.getElementById('td-redmine-wrap');
+            if (task.redmine) {
+                document.getElementById('td-redmine-link').href = task.redmine;
+                redmineWrap.classList.remove('d-none');
+            } else {
+                redmineWrap.classList.add('d-none');
+            }
+
+            renderSubtasks();
+
+            if (!taskDetailModal) {
+                const el = document.getElementById('taskDetailModal');
+                taskDetailModal = new bootstrap.Modal(el);
+                // Ao fechar, atualiza a lista principal (badges/progresso)
+                el.addEventListener('hidden.bs.modal', () => { currentTaskId = null; renderTasks(); });
+                el.addEventListener('shown.bs.modal', () => document.getElementById('td-subtask-input').focus());
+            }
+            taskDetailModal.show();
+        }
+
+        function getCurrentTask() { return tasks.find(t => t.id === currentTaskId); }
+
+        function renderSubtasks() {
+            const task = getCurrentTask();
+            if (!task) return;
+            const subs = task.subtasks || [];
+            const list = document.getElementById('td-subtask-list');
+            list.innerHTML = '';
+
+            document.getElementById('td-subtask-empty').classList.toggle('d-none', subs.length > 0);
+
+            subs.forEach(sub => {
+                const li = document.createElement('li');
+                li.className = 'list-group-item subtask-item d-flex justify-content-between align-items-center';
+
+                const left = document.createElement('div');
+                left.className = 'd-flex align-items-center flex-grow-1 me-2 min-w-0';
+
+                const cb = document.createElement('input');
+                cb.type = 'checkbox';
+                cb.className = 'form-check-input me-2 mt-0 shadow-none flex-shrink-0';
+                cb.checked = sub.done;
+                cb.addEventListener('change', () => toggleSubtask(sub.id));
+
+                const span = document.createElement('span');
+                span.className = (sub.done ? 'subtask-done ' : '') + 'text-break small';
+                span.textContent = sub.text;
+                span.title = 'Clique para editar';
+                span.style.cursor = 'text';
+                span.addEventListener('click', () => editSubtask(li, sub));
+
+                left.appendChild(cb); left.appendChild(span);
+
+                const del = document.createElement('button');
+                del.className = 'btn btn-link text-danger p-0 border-0 flex-shrink-0';
+                del.title = 'Excluir subtarefa';
+                del.innerHTML = '<i class="bi bi-trash3-fill"></i>';
+                del.addEventListener('click', () => deleteSubtask(sub.id));
+
+                li.appendChild(left); li.appendChild(del);
+                list.appendChild(li);
+            });
+
+            updateSubtaskProgress(subs);
+        }
+
+        function updateSubtaskProgress(subs) {
+            const total = subs.length;
+            const done = subs.filter(s => s.done).length;
+            const pct = total ? (done / total) * 100 : 0;
+
+            const label = document.getElementById('td-progress-label');
+            label.textContent = `${done}/${total}`;
+            label.className = `badge task-meta-badge ${total && done === total ? 'bg-success' : 'bg-secondary'}`;
+
+            const bar = document.getElementById('td-progress-bar');
+            bar.style.width = `${pct}%`;
+            bar.className = `progress-bar ${total && done === total ? 'bg-success' : 'bg-primary'}`;
+        }
+
+        function addSubtask() {
+            const task = getCurrentTask();
+            if (!task) return;
+            const input = document.getElementById('td-subtask-input');
+            const text = input.value.trim();
+            if (!text) return;
+
+            if (!task.subtasks) task.subtasks = [];
+            // Evita colisão de ids em inserções no mesmo milissegundo
+            let subId = Date.now();
+            while (task.subtasks.some(s => s.id === subId)) subId++;
+            task.subtasks.push({ id: subId, text, done: false });
+
+            saveTasks(); renderSubtasks();
+            input.value = ''; input.focus();
+        }
+
+        function toggleSubtask(subId) {
+            const task = getCurrentTask();
+            if (!task) return;
+            task.subtasks = task.subtasks.map(s => s.id === subId ? { ...s, done: !s.done } : s);
+            saveTasks(); renderSubtasks();
+        }
+
+        function deleteSubtask(subId) {
+            const task = getCurrentTask();
+            if (!task) return;
+            task.subtasks = task.subtasks.filter(s => s.id !== subId);
+            saveTasks(); renderSubtasks();
+        }
+
+        function editSubtask(li, sub) {
+            const task = getCurrentTask();
+            if (!task) return;
+
+            li.innerHTML = '';
+            const input = document.createElement('input');
+            input.type = 'text';
+            input.className = 'form-control form-control-sm';
+            input.value = sub.text;
+
+            let closed = false; // evita commit duplicado (Enter/Escape disparam blur)
+            const commit = () => {
+                if (closed) return;
+                closed = true;
+                const text = input.value.trim();
+                if (text) {
+                    task.subtasks = task.subtasks.map(s => s.id === sub.id ? { ...s, text } : s);
+                    saveTasks();
+                }
+                renderSubtasks();
+            };
+
+            input.addEventListener('keydown', e => {
+                if (e.key === 'Enter') { e.preventDefault(); commit(); }
+                if (e.key === 'Escape') { closed = true; renderSubtasks(); }
+            });
+            input.addEventListener('blur', commit);
+
+            li.appendChild(input);
+            input.focus(); input.select();
+        }
+
+        function saveTaskNotes() {
+            const task = getCurrentTask();
+            if (!task) return;
+            task.notes = document.getElementById('td-notes').value;
+            saveTasks();
+        }
 
         // ── POMODORO ──────────────────────────────────────────────────
         const POMO_MODES = {
