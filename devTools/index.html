@@ -4,8 +4,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Dev Dashboard</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <!-- SRI: o navegador recusa o arquivo se o CDN servir conteúdo diferente do esperado -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"
+        integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet"
+        integrity="sha384-XGjxtQfXaH2tnPFa9x+ruJTuLE3Aa6LhHSWRr1XeTyhezb4abCG4ccI5AkVDxqC+" crossorigin="anonymous">
     <style>
         /* ── BASE (light) ─────────────────────────────────────────── */
         body { background-color: #f4f6f9; font-family: system-ui, -apple-system, sans-serif; }
@@ -230,6 +233,27 @@
         [data-bs-theme="dark"] .card-header.bg-links h5,
         [data-bs-theme="dark"] .card-header.bg-links .btn { color: #cbd5e1 !important; }
         [data-bs-theme="dark"] .quick-link-url { color: #6e7681; }
+
+        /* ── TOASTS ───────────────────────────────────────────────── */
+        #toast-container { z-index: 1090; }  /* acima do modal (1055) */
+        .app-toast { border: 1px solid var(--bs-border-color); border-left: 4px solid var(--toast-accent, #6c757d); }
+        .app-toast.toast-success { --toast-accent: var(--bs-success); }
+        .app-toast.toast-danger  { --toast-accent: var(--bs-danger); }
+        .app-toast.toast-warning { --toast-accent: var(--bs-warning); }
+        .app-toast.toast-info    { --toast-accent: var(--bs-info); }
+        .app-toast .toast-icon   { color: var(--toast-accent); }
+        [data-bs-theme="dark"] .app-toast { background-color: #161b22; border-color: #30363d; border-left-color: var(--toast-accent, #6c757d); }
+
+        /* ── TIMESTAMP: LINHAS COPIÁVEIS ──────────────────────────── */
+        .ts-row { display: flex; flex-wrap: wrap; column-gap: 8px; }  /* valor longo desce inteiro em vez de quebrar no meio */
+        .ts-k { flex: 0 0 auto; font-weight: 600; }
+        .ts-v { cursor: pointer; border-bottom: 1px dotted transparent; }
+        .ts-v:hover { border-bottom-color: currentColor; }
+        .ts-v.ts-copied { color: var(--bs-success) !important; }
+        .ts-unit { font-size: 0.72rem; }
+
+        /* ── POMODORO ─────────────────────────────────────────────── */
+        .pomo-stats { font-size: 0.8rem; }
     </style>
 
     <script>
@@ -413,6 +437,7 @@
                             <button class="btn btn-sm btn-outline-secondary" onclick="setPomoMode('short')">5 min</button>
                             <button class="btn btn-sm btn-outline-secondary" onclick="setPomoMode('long')">15 min</button>
                         </div>
+                        <div id="pomo-stats" class="pomo-stats text-muted mt-2" title="A cada 4 ciclos de foco, a pausa seguinte é longa"></div>
                     </div>
                 </div>
             </div>
@@ -428,7 +453,9 @@
                         <button class="btn btn-sm text-white close-card" data-trigger="chk-json"><i class="bi bi-x-lg"></i></button>
                     </div>
                     <div class="card-body d-flex flex-column">
-                        <textarea id="json-input" class="form-control form-control-sm flex-grow-1 font-monospace mb-2" rows="6" placeholder="Cole seu JSON cru aqui..."></textarea>
+                        <textarea id="json-input" class="form-control form-control-sm flex-grow-1 font-monospace mb-2" rows="6" placeholder="Cole seu JSON cru aqui..."
+                            oninput="hideJsonError()" onkeydown="if(event.key==='Enter' && (event.ctrlKey || event.metaKey)) { event.preventDefault(); formatJSON(); }"></textarea>
+                        <div id="json-error" class="alert alert-danger py-1 px-2 mb-2 small d-none"></div>
                         <div class="btn-group w-100">
                             <button onclick="formatJSON()" class="btn btn-sm btn-outline-success">Beautify</button>
                             <button onclick="minifyJSON()" class="btn btn-sm btn-outline-secondary">Minify</button>
@@ -466,9 +493,14 @@
                     </div>
                     <div class="card-body d-flex flex-column gap-3">
                         <div>
-                            <label class="form-label fw-semibold small mb-1">Epoch → Data</label>
+                            <label class="form-label fw-semibold small mb-1 d-flex align-items-center gap-2">
+                                Epoch / ISO → Data
+                                <span id="ts-epoch-unit" class="badge bg-secondary ts-unit d-none"></span>
+                            </label>
                             <div class="input-group input-group-sm mb-2">
-                                <input type="number" id="ts-epoch-input" class="form-control font-monospace" placeholder="Ex: 1716883200 ou ms">
+                                <input type="text" id="ts-epoch-input" class="form-control font-monospace" autocomplete="off" spellcheck="false"
+                                    placeholder="s, ms, µs, ns, ISO 8601 ou dd/mm/aaaa"
+                                    oninput="epochToDate()" onkeydown="if(event.key==='Enter') epochToDate()">
                                 <button class="btn btn-success" onclick="epochToDate()">Converter</button>
                             </div>
                             <div class="ts-result" id="ts-epoch-result">—</div>
@@ -759,7 +791,7 @@
                             <i class="bi bi-patch-check me-1"></i>Validar CPF / CNPJ
                         </label>
                         <input type="text" id="fake-validate-input" class="form-control form-control-sm font-monospace"
-                            placeholder="Cole um CPF ou CNPJ..." oninput="validateDocument()">
+                            placeholder="CPF, CNPJ numérico ou alfanumérico..." oninput="validateDocument()">
                         <div id="fake-validate-result" class="small">&nbsp;</div>
 
                         <div class="alert alert-warning py-1 px-2 mb-0 small mt-auto">
@@ -868,6 +900,9 @@
         </div>
     </div>
 
+    <!-- TOASTS -->
+    <div id="toast-container" class="toast-container position-fixed bottom-0 end-0 p-3" aria-live="polite" aria-atomic="false"></div>
+
     <!-- MODAL: DETALHES DA TAREFA -->
     <div class="modal fade" id="taskDetailModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
@@ -921,7 +956,8 @@
         </div>
     </div>
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
+        integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
     <script>
         // ── TEMA ──────────────────────────────────────────────────────
         function applyTheme(theme) {
@@ -936,9 +972,62 @@
             applyTheme(document.documentElement.getAttribute('data-bs-theme') === 'dark' ? 'light' : 'dark');
         }
 
+        // ── TOASTS ────────────────────────────────────────────────────
+        // Substitui alert(): não bloqueia a página e aceita uma ação (ex.: "Desfazer")
+        const TOAST_ICONS = {
+            success: 'bi-check-circle-fill', danger: 'bi-x-circle-fill',
+            warning: 'bi-exclamation-triangle-fill', info: 'bi-info-circle-fill', secondary: 'bi-info-circle',
+        };
+
+        function showToast(message, { type = 'secondary', icon, actionLabel, onAction, delay = 5000 } = {}) {
+            const el = document.createElement('div');
+            el.className = `toast app-toast toast-${type}`;
+            el.setAttribute('role', type === 'danger' ? 'alert' : 'status');
+
+            const row = document.createElement('div');
+            row.className = 'd-flex align-items-center';
+
+            const body = document.createElement('div');
+            body.className = 'toast-body d-flex align-items-center gap-2 flex-grow-1';
+            const i = document.createElement('i');
+            i.className = `bi ${icon || TOAST_ICONS[type] || TOAST_ICONS.secondary} toast-icon`;
+            const text = document.createElement('span');
+            text.textContent = message;
+            body.append(i, text);
+            row.appendChild(body);
+
+            const toast = new bootstrap.Toast(el, { delay, autohide: delay > 0 });
+
+            if (actionLabel && onAction) {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'btn btn-sm btn-link fw-semibold text-decoration-none flex-shrink-0';
+                btn.textContent = actionLabel;
+                btn.addEventListener('click', () => { onAction(); toast.hide(); });
+                row.appendChild(btn);
+            }
+
+            const close = document.createElement('button');
+            close.type = 'button';
+            close.className = 'btn-close me-2 flex-shrink-0';
+            close.setAttribute('aria-label', 'Fechar');
+            close.addEventListener('click', () => toast.hide());
+            row.appendChild(close);
+
+            el.appendChild(row);
+            document.getElementById('toast-container').appendChild(el);
+            el.addEventListener('hidden.bs.toast', () => el.remove());
+            toast.show();
+            return toast;
+        }
+
+        // Toast padrão de exclusão com "Desfazer"
+        function toastUndo(message, undo) {
+            showToast(message, { type: 'secondary', icon: 'bi-trash3', actionLabel: 'Desfazer', onAction: undo, delay: 6000 });
+        }
+
         // ── ESTADO ────────────────────────────────────────────────────
         let tasks = JSON.parse(localStorage.getItem('dev_tasks')) || [];
-        let pomoMinutes = 25, pomoSeconds = 0, pomoInterval = null;
 
         // ── INIT ──────────────────────────────────────────────────────
         document.addEventListener('DOMContentLoaded', () => {
@@ -947,6 +1036,7 @@
             renderTasks();
             setupModuleToggles();
             loadNotes();
+            initPomodoro();
             setDefaultDateInput();
             initDragDrop();
             initApiCard();
@@ -1055,7 +1145,7 @@
             const titleInput = document.getElementById('task-title');
             const redmineInput = document.getElementById('task-redmine');
             const title = titleInput.value.trim();
-            if (!title) return alert('Insira uma descrição para a tarefa!');
+            if (!title) return flagInvalid(titleInput);
             tasks.push({ id: Date.now(), title, redmine: redmineInput.value.trim(), done: false });
             saveTasks(); renderTasks();
             titleInput.value = ''; redmineInput.value = ''; titleInput.focus();
@@ -1066,9 +1156,23 @@
             saveTasks(); renderTasks();
         }
 
+        // Marca o campo como inválido até o usuário voltar a digitar
+        function flagInvalid(input) {
+            input.classList.add('is-invalid');
+            input.focus();
+            input.addEventListener('input', () => input.classList.remove('is-invalid'), { once: true });
+        }
+
         function deleteTask(id) {
-            tasks = tasks.filter(t => t.id !== id);
+            const idx = tasks.findIndex(t => t.id === id);
+            if (idx < 0) return;
+            const [removed] = tasks.splice(idx, 1);
             saveTasks(); renderTasks();
+            toastUndo(`Tarefa "${removed.title}" excluída.`, () => {
+                if (tasks.some(t => t.id === removed.id)) return;
+                tasks.splice(Math.min(idx, tasks.length), 0, removed);
+                saveTasks(); renderTasks();
+            });
         }
 
         function renderTasks() {
@@ -1176,7 +1280,10 @@
             urlInput.value = task.redmine || '';
             urlInput.placeholder = 'URL do Redmine (opcional)';
 
-            const save = () => saveTaskEdit(task.id, titleInput.value, urlInput.value);
+            const save = () => {
+                if (!titleInput.value.trim()) return flagInvalid(titleInput);
+                saveTaskEdit(task.id, titleInput.value, urlInput.value);
+            };
             titleInput.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); urlInput.focus(); } });
             urlInput.addEventListener('keydown',   e => { if (e.key === 'Enter') { e.preventDefault(); save(); } });
 
@@ -1205,7 +1312,7 @@
 
         function saveTaskEdit(id, titleVal, urlVal) {
             const title = titleVal.trim();
-            if (!title) { alert('A tarefa precisa de uma descrição.'); return; }
+            if (!title) return;
             tasks = tasks.map(t => t.id === id ? { ...t, title, redmine: urlVal.trim() } : t);
             saveTasks();
             renderTasks();
@@ -1332,8 +1439,22 @@
         function deleteSubtask(subId) {
             const task = getCurrentTask();
             if (!task) return;
-            task.subtasks = task.subtasks.filter(s => s.id !== subId);
+            const idx = task.subtasks.findIndex(s => s.id === subId);
+            if (idx < 0) return;
+            const [removed] = task.subtasks.splice(idx, 1);
+            const taskId = task.id;
             saveTasks(); renderSubtasks();
+            toastUndo(`Subtarefa "${removed.text}" excluída.`, () => {
+                // Busca de novo: o objeto da tarefa pode ter sido recriado (toggle/edição)
+                const t = tasks.find(x => x.id === taskId);
+                if (!t) return;
+                if (!t.subtasks) t.subtasks = [];
+                if (t.subtasks.some(s => s.id === removed.id)) return;
+                t.subtasks.splice(Math.min(idx, t.subtasks.length), 0, removed);
+                saveTasks();
+                if (currentTaskId === taskId) renderSubtasks();
+                renderTasks();
+            });
         }
 
         function editSubtask(li, sub) {
@@ -1381,79 +1502,422 @@
             short: [5,  'Pausa curta',  'bg-secondary'],
             long:  [15, 'Pausa longa',  'bg-info'],
         };
-        let currentPomoMode = 'focus';
+        const POMO_LONG_EVERY = 4;   // a cada N focos concluídos, pausa longa
+        const BASE_TITLE = document.title;
+
+        // O tempo restante é derivado de um timestamp de fim (endAt), e não de um
+        // contador decrementado: não atrasa com aba em segundo plano e sobrevive a reload.
+        // Rodando: endAt != null. Pausado: endAt == null e remaining guarda o saldo.
+        let pomo = { mode: 'focus', endAt: null, remaining: POMO_MODES.focus[0] * 60000 };
+        let pomoTick = null, pomoEndTimer = null, pomoAudio = null;
+
+        const pomoDuration     = mode => POMO_MODES[mode][0] * 60000;
+        const pomoRunning      = () => pomo.endAt !== null;
+        const pomoRemainingMs  = () => pomoRunning() ? Math.max(0, pomo.endAt - Date.now()) : pomo.remaining;
+        const savePomoState    = () => localStorage.setItem('pomo_state', JSON.stringify(pomo));
+
+        function initPomodoro() {
+            try {
+                const saved = JSON.parse(localStorage.getItem('pomo_state'));
+                if (saved && POMO_MODES[saved.mode]) {
+                    pomo = {
+                        mode: saved.mode,
+                        endAt: typeof saved.endAt === 'number' ? saved.endAt : null,
+                        remaining: typeof saved.remaining === 'number' ? saved.remaining : pomoDuration(saved.mode),
+                    };
+                }
+            } catch { /* estado corrompido: usa o padrão */ }
+
+            renderPomoMode();
+            renderPomoStats();
+            if (pomoRunning()) {
+                if (pomo.endAt <= Date.now()) finishPomodoro(true);   // terminou com a página fechada
+                else startPomoTimers();
+            }
+            updatePomoUI();
+            document.addEventListener('visibilitychange', updatePomoUI);
+        }
+
+        function startPomoTimers() {
+            stopPomoTimers();
+            pomoTick = setInterval(updatePomoUI, 500);   // só redesenha; quem encerra é o timeout abaixo
+            pomoEndTimer = setTimeout(() => finishPomodoro(), pomoRemainingMs());
+        }
+
+        function stopPomoTimers() {
+            clearInterval(pomoTick); clearTimeout(pomoEndTimer);
+            pomoTick = pomoEndTimer = null;
+        }
+
+        function togglePomodoro() {
+            if (pomoRunning()) {
+                pomo.remaining = pomoRemainingMs();
+                pomo.endAt = null;
+                stopPomoTimers();
+            } else {
+                unlockPomoAlerts();
+                if (pomo.remaining <= 0) pomo.remaining = pomoDuration(pomo.mode);
+                pomo.endAt = Date.now() + pomo.remaining;
+                startPomoTimers();
+            }
+            savePomoState(); updatePomoUI();
+        }
+
+        function resetPomodoro() {
+            stopPomoTimers();
+            pomo.endAt = null;
+            pomo.remaining = pomoDuration(pomo.mode);
+            savePomoState(); updatePomoUI();
+        }
 
         function setPomoMode(mode) {
-            resetPomodoro(); currentPomoMode = mode;
-            const [mins, label, badge] = POMO_MODES[mode];
-            pomoMinutes = mins; pomoSeconds = 0; updatePomoDisplay();
+            stopPomoTimers();
+            pomo = { mode, endAt: null, remaining: pomoDuration(mode) };
+            savePomoState(); renderPomoMode(); updatePomoUI();
+        }
+
+        function finishPomodoro(missed = false) {
+            if (!pomoRunning()) return;
+            // Timers podem disparar alguns ms antes do relógio de parede: reagenda se faltar tempo
+            const left = pomo.endAt - Date.now();
+            if (!missed && left > 250) { pomoEndTimer = setTimeout(() => finishPomodoro(), left); return; }
+
+            stopPomoTimers();
+            const finished = pomo.mode;
+            let next = 'focus';
+            if (finished === 'focus') {
+                const count = incrementPomoStats();
+                next = count % POMO_LONG_EVERY === 0 ? 'long' : 'short';
+            }
+            pomo = { mode: next, endAt: null, remaining: pomoDuration(next) };
+            savePomoState(); renderPomoMode(); renderPomoStats(); updatePomoUI();
+
+            const msg = finished === 'focus'
+                ? `Foco concluído! Hora da ${POMO_MODES[next][1].toLowerCase()}.`
+                : 'Pausa encerrada. Hora de voltar ao foco.';
+
+            if (!missed) { playPomoSound(); notifyPomo(msg); }
+            showToast(missed ? `${msg} (o ciclo terminou com a página fechada)` : msg, {
+                type: finished === 'focus' ? 'success' : 'info', icon: 'bi-alarm',
+                actionLabel: `Iniciar ${POMO_MODES[next][1].toLowerCase()}`, onAction: togglePomodoro, delay: 15000,
+            });
+        }
+
+        function renderPomoMode() {
+            const [, label, badge] = POMO_MODES[pomo.mode];
             const lbl = document.getElementById('pomo-mode-label');
             lbl.textContent = label; lbl.className = `badge ${badge}`;
         }
 
-        function togglePomodoro() {
+        function updatePomoUI() {
+            const totalSec = Math.ceil(pomoRemainingMs() / 1000);
+            const clock = `${String(Math.floor(totalSec / 60)).padStart(2,'0')}:${String(totalSec % 60).padStart(2,'0')}`;
+            document.getElementById('pomo-display').textContent = clock;
+
             const btn = document.getElementById('pomo-start-btn');
-            if (pomoInterval) {
-                clearInterval(pomoInterval); pomoInterval = null;
-                btn.textContent = 'Iniciar'; btn.className = 'btn btn-outline-danger';
-            } else {
-                btn.textContent = 'Pausar'; btn.className = 'btn btn-danger';
-                pomoInterval = setInterval(() => {
-                    if (pomoSeconds === 0) {
-                        if (pomoMinutes === 0) {
-                            clearInterval(pomoInterval); pomoInterval = null;
-                            alert('Ciclo concluído! Hora de uma pausa.'); resetPomodoro(); return;
-                        }
-                        pomoMinutes--; pomoSeconds = 59;
-                    } else { pomoSeconds--; }
-                    updatePomoDisplay();
-                }, 1000);
+            const running = pomoRunning();
+            const paused  = !running && pomo.remaining < pomoDuration(pomo.mode);
+            btn.textContent = running ? 'Pausar' : paused ? 'Continuar' : 'Iniciar';
+            btn.className   = running ? 'btn btn-danger' : 'btn btn-outline-danger';
+
+            // Contagem na aba: dá para acompanhar sem voltar ao dashboard
+            document.title = running ? `${clock} · ${POMO_MODES[pomo.mode][1]} — ${BASE_TITLE}` : BASE_TITLE;
+        }
+
+        // Estatística do dia (zera quando a data muda)
+        function todayKey() {
+            const d = new Date(), pad = n => String(n).padStart(2, '0');
+            return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+        }
+        function getPomoCount() {
+            try {
+                const s = JSON.parse(localStorage.getItem('pomo_stats'));
+                return s?.date === todayKey() ? s.count : 0;
+            } catch { return 0; }
+        }
+        function incrementPomoStats() {
+            const count = getPomoCount() + 1;
+            localStorage.setItem('pomo_stats', JSON.stringify({ date: todayKey(), count }));
+            return count;
+        }
+        function renderPomoStats() {
+            const n = getPomoCount();
+            document.getElementById('pomo-stats').innerHTML =
+                `<i class="bi bi-fire me-1"></i>${n} ${n === 1 ? 'ciclo de foco' : 'ciclos de foco'} hoje`;
+        }
+
+        // Permissão de notificação e áudio exigem gesto do usuário: pedimos no clique em Iniciar
+        function unlockPomoAlerts() {
+            if ('Notification' in window && Notification.permission === 'default') {
+                Notification.requestPermission().catch(() => {});
             }
+            try {
+                pomoAudio = pomoAudio || new (window.AudioContext || window.webkitAudioContext)();
+                if (pomoAudio.state === 'suspended') pomoAudio.resume();
+            } catch { pomoAudio = null; }
         }
 
-        function resetPomodoro() {
-            clearInterval(pomoInterval); pomoInterval = null;
-            [pomoMinutes] = POMO_MODES[currentPomoMode]; pomoSeconds = 0; updatePomoDisplay();
-            const btn = document.getElementById('pomo-start-btn');
-            btn.textContent = 'Iniciar'; btn.className = 'btn btn-outline-danger';
+        function notifyPomo(msg) {
+            if (!document.hidden || !('Notification' in window) || Notification.permission !== 'granted') return;
+            try { new Notification('Pomodoro', { body: msg, tag: 'pomodoro' }); } catch { /* ignora */ }
         }
 
-        function updatePomoDisplay() {
-            document.getElementById('pomo-display').textContent =
-                `${String(pomoMinutes).padStart(2,'0')}:${String(pomoSeconds).padStart(2,'0')}`;
+        function playPomoSound() {
+            if (!pomoAudio) return;
+            const ctx = pomoAudio, t0 = ctx.currentTime;
+            [0, 0.35, 0.7].forEach(offset => {
+                const osc = ctx.createOscillator(), gain = ctx.createGain();
+                osc.type = 'sine'; osc.frequency.value = 880;
+                gain.gain.setValueAtTime(0.0001, t0 + offset);
+                gain.gain.exponentialRampToValueAtTime(0.2, t0 + offset + 0.02);
+                gain.gain.exponentialRampToValueAtTime(0.0001, t0 + offset + 0.25);
+                osc.connect(gain).connect(ctx.destination);
+                osc.start(t0 + offset); osc.stop(t0 + offset + 0.3);
+            });
         }
 
         // ── JSON FORMATTER ────────────────────────────────────────────
-        function formatJSON() {
-            const el = document.getElementById('json-input');
-            try { el.value = JSON.stringify(JSON.parse(el.value), null, 4); }
-            catch { alert('JSON inválido.'); }
+        // Extrai linha/coluna do erro do JSON.parse. Cada engine formata diferente:
+        //   Chrome:  "... in JSON at position 42 (line 3 column 5)" / "Unexpected end of JSON input"
+        //   Firefox: "JSON.parse: ... at line 3 column 5 of the JSON data"
+        function jsonErrorInfo(text, err) {
+            const msg = String(err.message || err);
+            let pos = null, m;
+            if ((m = msg.match(/position (\d+)/i))) {
+                pos = +m[1];
+            } else if ((m = msg.match(/line (\d+) column (\d+)/i))) {
+                const lines = text.split('\n');
+                pos = lines.slice(0, +m[1] - 1).reduce((acc, l) => acc + l.length + 1, 0) + (+m[2] - 1);
+            } else if (/end of/i.test(msg)) {
+                pos = text.length;
+            } else {
+                pos = findJsonErrorPos(text);   // V8 omite a posição em "Unexpected token"
+            }
+
+            const reason = msg
+                .replace(/^JSON\.parse:\s*/i, '')
+                .replace(/\s*(in JSON )?at position \d+.*$/i, '')
+                .replace(/\s*at line \d+ column \d+ of the JSON data$/i, '')
+                .replace(/,\s*(\.\.\.)?".*"(\.\.\.)? is not valid JSON$/s, '');
+
+            if (pos === null) return { pos: null, line: null, col: null, reason };
+            const before = text.slice(0, pos);
+            const line = before.split('\n').length;
+            const col  = pos - before.lastIndexOf('\n');
+            return { pos, line, col, reason };
         }
-        function minifyJSON() {
-            const el = document.getElementById('json-input');
-            try { el.value = JSON.stringify(JSON.parse(el.value)); }
-            catch { alert('JSON inválido.'); }
+
+        // Scanner JSON mínimo (RFC 8259) usado só para localizar o erro: devolve o índice
+        // do primeiro caractere inválido, ou null se o texto for válido.
+        function findJsonErrorPos(text) {
+            let i = 0;
+            const fail = () => { throw i; };
+            const digits = () => { const s = i; while (text[i] >= '0' && text[i] <= '9') i++; return i > s; };
+            const ws = () => { while (i < text.length && ' \t\n\r'.includes(text[i])) i++; };
+            const string = () => {
+                i++; // aspas de abertura
+                for (;;) {
+                    const c = text[i];
+                    if (c === undefined || c < ' ') fail();
+                    if (c === '"') { i++; return; }
+                    if (c === '\\') {
+                        const n = text[i + 1];
+                        if (n === 'u' && /^[0-9a-fA-F]{4}$/.test(text.substr(i + 2, 4))) { i += 6; continue; }
+                        if (n !== undefined && '"\\/bfnrt'.includes(n)) { i += 2; continue; }
+                        i++; fail();
+                    }
+                    i++;
+                }
+            };
+            const value = () => {
+                ws();
+                const c = text[i];
+                if (c === '{') {
+                    i++; ws();
+                    if (text[i] === '}') { i++; return; }
+                    for (;;) {
+                        ws(); if (text[i] !== '"') fail();
+                        string(); ws();
+                        if (text[i] !== ':') fail();
+                        i++; value(); ws();
+                        if (text[i] === ',') { i++; continue; }
+                        if (text[i] === '}') { i++; return; }
+                        fail();
+                    }
+                }
+                if (c === '[') {
+                    i++; ws();
+                    if (text[i] === ']') { i++; return; }
+                    for (;;) {
+                        value(); ws();
+                        if (text[i] === ',') { i++; continue; }
+                        if (text[i] === ']') { i++; return; }
+                        fail();
+                    }
+                }
+                if (c === '"') return string();
+                // Literais e números são consumidos caractere a caractere para apontar
+                // exatamente onde quebram ("tru}" → no "}", "1e." → no ".")
+                for (const lit of ['true', 'false', 'null']) {
+                    if (c === lit[0]) { for (const ch of lit) { if (text[i] !== ch) fail(); i++; } return; }
+                }
+                if (c === '-' || (c >= '0' && c <= '9')) {
+                    if (text[i] === '-') i++;
+                    if (text[i] === '0') i++; else if (!digits()) fail();
+                    if (text[i] === '.') { i++; if (!digits()) fail(); }
+                    if (text[i] === 'e' || text[i] === 'E') {
+                        i++;
+                        if (text[i] === '+' || text[i] === '-') i++;
+                        if (!digits()) fail();
+                    }
+                    return;
+                }
+                fail();
+            };
+            try { value(); ws(); if (i < text.length) fail(); return null; }
+            catch (pos) { return typeof pos === 'number' ? pos : null; }
         }
-        function clearJSON() { document.getElementById('json-input').value = ''; }
+
+        function describeJsonError(text, err) {
+            const info = jsonErrorInfo(text, err);
+            return { ...info, text: info.line ? `Linha ${info.line}, coluna ${info.col}: ${info.reason}` : info.reason };
+        }
+
+        function runJsonTransform(transform) {
+            const el = document.getElementById('json-input');
+            if (!el.value.trim()) return;
+            try {
+                el.value = transform(JSON.parse(el.value));
+                hideJsonError();
+            } catch (err) {
+                const info = describeJsonError(el.value, err);
+                const errEl = document.getElementById('json-error');
+                errEl.innerHTML = '<i class="bi bi-x-circle-fill me-1"></i>';
+                errEl.appendChild(document.createTextNode(info.text));
+                errEl.classList.remove('d-none');
+                // Leva o cursor até o ponto do erro
+                if (info.pos !== null) {
+                    el.focus();
+                    el.setSelectionRange(info.pos, Math.min(info.pos + 1, el.value.length));
+                }
+            }
+        }
+
+        function hideJsonError() { document.getElementById('json-error').classList.add('d-none'); }
+        function formatJSON() { runJsonTransform(v => JSON.stringify(v, null, 4)); }
+        function minifyJSON() { runJsonTransform(v => JSON.stringify(v)); }
+        function clearJSON()  { document.getElementById('json-input').value = ''; hideJsonError(); }
 
         // ── SCRATCHPAD ────────────────────────────────────────────────
         function saveNotes() { localStorage.setItem('dev_notes', document.getElementById('scratchpad').value); }
         function loadNotes() { document.getElementById('scratchpad').value = localStorage.getItem('dev_notes') || ''; }
 
         // ── TIMESTAMP ─────────────────────────────────────────────────
+        // Interpreta epoch (unidade inferida pela quantidade de dígitos), ISO 8601 ou dd/mm/aaaa.
+        // Retorna { ms, unit, subMs } — subMs são os dígitos abaixo do milissegundo (µs/ns), sem perda.
+        function parseTimeInput(raw) {
+            const s = raw.trim();
+
+            // Inteiro: s (≤10 díg.), ms (≤13), µs (≤16), ns (≤19). BigInt evita perder precisão em µs/ns.
+            if (/^-?\d+$/.test(s)) {
+                const digits = s.replace('-', '').replace(/^0+(?=\d)/, '').length;
+                const big = BigInt(s);
+                if (digits <= 10) return { ms: Number(big) * 1000, unit: 'segundos' };
+                if (digits <= 13) return { ms: Number(big),        unit: 'milissegundos' };
+                if (digits <= 16) return { ms: Number(big / 1000n),    unit: 'microssegundos', subMs: big < 0n ? '' : String(big % 1000n).padStart(3, '0') };
+                if (digits <= 19) return { ms: Number(big / 1000000n), unit: 'nanossegundos',  subMs: big < 0n ? '' : String(big % 1000000n).padStart(6, '0') };
+                return { error: 'Número longo demais — máximo de 19 dígitos (nanossegundos).' };
+            }
+
+            // Decimal (ex.: time.time() do Python): parte inteira define a unidade
+            if (/^-?\d+\.\d+$/.test(s)) {
+                const intDigits = s.replace('-', '').split('.')[0].length;
+                const n = parseFloat(s);
+                if (intDigits <= 10) return { ms: n * 1000, unit: 'segundos (fracionário)' };
+                if (intDigits <= 13) return { ms: n,        unit: 'milissegundos (fracionário)' };
+                return { error: 'Decimal com parte inteira longa demais.' };
+            }
+
+            // dd/mm/aaaa [hh:mm[:ss]] — horário local
+            let m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:[ T,]+(\d{1,2}):(\d{2})(?::(\d{2}))?)?$/);
+            if (m) {
+                const d = new Date(+m[3], +m[2] - 1, +m[1], +(m[4] || 0), +(m[5] || 0), +(m[6] || 0));
+                if (d.getDate() !== +m[1] || d.getMonth() !== +m[2] - 1) return { error: 'Data inexistente.' };
+                return { ms: d.getTime(), unit: 'data BR (horário local)' };
+            }
+
+            // ISO 8601 (aceita espaço no lugar do "T", como em logs e bancos)
+            const iso = s.replace(/^(\d{4}-\d{2}-\d{2}) (\d)/, '$1T$2');
+            if (/^\d{4}-\d{2}-\d{2}/.test(iso)) {
+                const t = Date.parse(iso);
+                if (isNaN(t)) return { error: 'Data ISO inválida.' };
+                const unit = /^\d{4}-\d{2}-\d{2}$/.test(iso)       ? 'ISO 8601 (só data → UTC)'
+                           : /(Z|[+-]\d{2}:?\d{2})$/i.test(iso)    ? 'ISO 8601'
+                           : 'ISO 8601 (sem fuso → horário local)';
+                return { ms: t, unit };
+            }
+
+            const t = Date.parse(s);   // último recurso: RFC 2822 etc. ("Tue, 28 May 2024 08:00:00 GMT")
+            if (!isNaN(t)) return { ms: t, unit: 'texto de data' };
+            return { error: 'Formato não reconhecido.' };
+        }
+
+        function relativeTime(ms) {
+            const diff = ms - Date.now();
+            if (Math.abs(diff) < 1000) return 'agora';
+            return diff > 0 ? `daqui a ${formatDuration(diff)}` : `há ${formatDuration(diff)}`;
+        }
+
+        // Renderiza pares rótulo/valor; clicar no valor copia
+        function renderTsRows(el, rows) {
+            el.innerHTML = '';
+            rows.forEach(([label, value]) => {
+                const row = document.createElement('div');
+                row.className = 'ts-row';
+                const k = document.createElement('span');
+                k.className = 'ts-k';
+                k.textContent = `${label}:`;
+                const v = document.createElement('span');
+                v.className = 'ts-v';
+                v.textContent = value;
+                v.title = 'Clique para copiar';
+                v.addEventListener('click', () => {
+                    navigator.clipboard.writeText(String(value)).then(() => {
+                        v.classList.add('ts-copied');
+                        setTimeout(() => v.classList.remove('ts-copied'), 1000);
+                    });
+                });
+                row.append(k, v);
+                el.appendChild(row);
+            });
+        }
+
         function epochToDate() {
             const raw = document.getElementById('ts-epoch-input').value.trim();
             const el = document.getElementById('ts-epoch-result');
+            const unitBadge = document.getElementById('ts-epoch-unit');
+            unitBadge.classList.add('d-none');
             if (!raw) { el.textContent = '—'; return; }
-            let ms = parseFloat(raw);
-            if (isNaN(ms)) { el.textContent = 'Valor inválido.'; return; }
-            if (ms <= 1e10) ms *= 1000;
-            const d = new Date(ms);
-            if (isNaN(d.getTime())) { el.textContent = 'Fora do intervalo.'; return; }
-            el.innerHTML =
-                `<strong>Local:</strong> ${d.toLocaleString('pt-BR')}<br>` +
-                `<strong>UTC:</strong> ${d.toUTCString()}<br>` +
-                `<strong>ISO:</strong> ${d.toISOString()}`;
+
+            const parsed = parseTimeInput(raw);
+            const d = parsed.error ? null : new Date(parsed.ms);
+            if (!d || isNaN(d.getTime())) {
+                el.textContent = parsed.error || 'Fora do intervalo suportado.';
+                return;
+            }
+
+            unitBadge.textContent = parsed.unit;
+            unitBadge.classList.remove('d-none');
+
+            // Mantém a precisão original de µs/ns no ISO (Date só guarda ms)
+            const isoUtc = parsed.subMs ? d.toISOString().replace(/Z$/, `${parsed.subMs}Z`) : d.toISOString();
+            renderTsRows(el, [
+                ['Local',    d.toLocaleString('pt-BR')],
+                ['ISO (UTC)', isoUtc],
+                ['Epoch s',  Math.floor(d.getTime() / 1000)],
+                ['Epoch ms', d.getTime()],
+                ['Relativo', relativeTime(d.getTime())],
+            ]);
         }
 
         function dateToEpoch() {
@@ -1462,9 +1926,13 @@
             if (!val) { el.textContent = '—'; return; }
             const ms = new Date(val).getTime();
             if (isNaN(ms)) { el.textContent = 'Data inválida.'; return; }
-            el.innerHTML =
-                `<strong>Segundos:</strong> ${Math.floor(ms / 1000)}<br>` +
-                `<strong>Milissegundos:</strong> ${ms}`;
+            renderTsRows(el, [
+                ['Segundos',      Math.floor(ms / 1000)],
+                ['Milissegundos', ms],
+                ['Microssegundos', String(BigInt(ms) * 1000n)],
+                ['Nanossegundos', String(BigInt(ms) * 1000000n)],
+                ['ISO (UTC)',     new Date(ms).toISOString()],
+            ]);
         }
 
         function tsNow() {
@@ -1517,7 +1985,7 @@
             timeBadge.style.display   = 'none';
             copyBtn.style.display     = 'none';
 
-            const options = { method, headers: { 'Content-Type': 'application/json' } };
+            const options = { method, headers: {} };
 
             if (headersRaw) {
                 try { Object.assign(options.headers, JSON.parse(headersRaw)); }
@@ -1527,7 +1995,13 @@
                 }
             }
 
-            if (['POST','PUT','PATCH'].includes(method) && bodyRaw) options.body = bodyRaw;
+            // Content-Type só quando há body: em GET/DELETE ele tornaria a requisição
+            // "não simples" e forçaria um preflight OPTIONS (mais falhas de CORS sem motivo).
+            if (['POST','PUT','PATCH'].includes(method) && bodyRaw) {
+                options.body = bodyRaw;
+                const hasContentType = Object.keys(options.headers).some(k => k.toLowerCase() === 'content-type');
+                if (!hasContentType) options.headers['Content-Type'] = 'application/json';
+            }
 
             const t0 = performance.now();
             try {
@@ -1622,7 +2096,7 @@
                     Object.entries(backup.data).forEach(([k, v]) => localStorage.setItem(k, v));
                     location.reload();
                 } catch (err) {
-                    alert(`Erro ao importar backup: ${err.message}`);
+                    showToast(`Erro ao importar backup: ${err.message}`, { type: 'danger', delay: 8000 });
                 }
             };
             reader.readAsText(file);
@@ -2029,8 +2503,10 @@
                 try {
                     const parsed = JSON.parse(raw);
                     el.value = JSON.stringify(sortKeys ? sortJsonKeys(parsed) : parsed, null, 2);
-                } catch {
-                    statusEl.innerHTML = `<span class="text-danger"><i class="bi bi-x-circle-fill me-1"></i>Lado "${label}" não é um JSON válido.</span>`;
+                } catch (err) {
+                    const info = describeJsonError(raw, err);
+                    statusEl.innerHTML = '<span class="text-danger"><i class="bi bi-x-circle-fill me-1"></i></span>';
+                    statusEl.firstChild.appendChild(document.createTextNode(`Lado "${label}" não é um JSON válido — ${info.text}`));
                     return;
                 }
             }
@@ -2079,7 +2555,13 @@
             return [d1, calc([...base, d1], 11)];
         }
 
-        // CNPJ: 12 dígitos base + 2 verificadores
+        // CNPJ: 12 posições base + 2 verificadores. Recebe valores numéricos já convertidos:
+        // no CNPJ alfanumérico (IN RFB 2.229/2024, emitido desde jul/2026) cada caractere vale
+        // seu código ASCII − 48 ('0'..'9' → 0..9, 'A' → 17 … 'Z' → 42). Para dígitos o resultado
+        // é o mesmo do CNPJ numérico tradicional, então um único cálculo serve aos dois.
+        const CNPJ_ALNUM = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+        const cnpjCharValues = str => [...str].map(c => c.charCodeAt(0) - 48);
+
         function cnpjCheckDigits(base) {
             const W1 = [5,4,3,2,9,8,7,6,5,4,3,2];
             const W2 = [6,5,4,3,2,9,8,7,6,5,4,3,2];
@@ -2099,13 +2581,19 @@
             return d1 === n[9] && d2 === n[10];
         }
 
-        function isValidCnpj(value) {
-            const d = String(value).replace(/\D/g, '');
-            if (d.length !== 14 || /^(\d)\1{13}$/.test(d)) return false;
-            const n = d.split('').map(Number);
-            const [d1, d2] = cnpjCheckDigits(n.slice(0, 12));
-            return d1 === n[12] && d2 === n[13];
+        // Aceita CNPJ numérico ou alfanumérico, com ou sem máscara
+        function normalizeCnpj(value) {
+            return String(value).toUpperCase().replace(/[^0-9A-Z]/g, '');
         }
+
+        function isValidCnpj(value) {
+            const c = normalizeCnpj(value);
+            if (!/^[0-9A-Z]{12}\d{2}$/.test(c) || /^(.)\1{13}$/.test(c)) return false;
+            const [d1, d2] = cnpjCheckDigits(cnpjCharValues(c.slice(0, 12)));
+            return d1 === +c[12] && d2 === +c[13];
+        }
+
+        const maskCnpj = raw => raw.replace(/^(\w{2})(\w{3})(\w{3})(\w{4})(\d{2})$/, '$1.$2.$3/$4-$5');
 
         function stripAccents(s) {
             return s.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
@@ -2121,7 +2609,16 @@
             ['CNPJ', () => {
                 const base = [...randDigits(8), 0, 0, 0, 1];
                 const raw = [...base, ...cnpjCheckDigits(base)].join('');
-                return { raw, masked: raw.replace(/(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/, '$1.$2.$3/$4-$5') };
+                return { raw, masked: maskCnpj(raw) };
+            }],
+            ['CNPJ alfanum.', () => {
+                // Raiz com 8 caracteres alfanuméricos (garante ao menos uma letra) + filial 0001
+                let root;
+                do { root = Array.from({ length: 8 }, () => randItem([...CNPJ_ALNUM])).join(''); }
+                while (!/[A-Z]/.test(root));
+                const base = `${root}0001`;
+                const raw = base + cnpjCheckDigits(cnpjCharValues(base)).join('');
+                return { raw, masked: maskCnpj(raw) };
             }],
             ['CEP', () => {
                 const raw = randDigits(8).join('');
@@ -2209,9 +2706,22 @@
         function validateDocument() {
             const raw = document.getElementById('fake-validate-input').value;
             const el  = document.getElementById('fake-validate-result');
+            const clean  = normalizeCnpj(raw);
             const digits = raw.replace(/\D/g, '');
 
-            if (!digits) { el.innerHTML = '&nbsp;'; return; }
+            if (!clean) { el.innerHTML = '&nbsp;'; return; }
+
+            // Tem letra → só pode ser CNPJ alfanumérico
+            if (/[A-Z]/.test(clean)) {
+                if (clean.length !== 14 || !/\d{2}$/.test(clean)) {
+                    el.innerHTML = `<span class="text-muted">${clean.length} caractere(s) — CNPJ alfanumérico tem 12 alfanuméricos + 2 dígitos verificadores.</span>`;
+                } else {
+                    el.innerHTML = isValidCnpj(clean)
+                        ? '<span class="text-success"><i class="bi bi-check-circle-fill me-1"></i>CNPJ alfanumérico válido</span>'
+                        : '<span class="text-danger"><i class="bi bi-x-circle-fill me-1"></i>CNPJ alfanumérico inválido (dígito verificador não confere)</span>';
+                }
+                return;
+            }
 
             if (digits.length === 11) {
                 el.innerHTML = isValidCpf(digits)
@@ -2376,8 +2886,15 @@
         }
 
         function deleteQuickLink(id) {
-            quickLinks = quickLinks.filter(l => l.id !== id);
+            const idx = quickLinks.findIndex(l => l.id === id);
+            if (idx < 0) return;
+            const [removed] = quickLinks.splice(idx, 1);
             saveQuickLinks(); renderQuickLinks();
+            toastUndo(`Link "${removed.name}" excluído.`, () => {
+                if (quickLinks.some(l => l.id === removed.id)) return;
+                quickLinks.splice(Math.min(idx, quickLinks.length), 0, removed);
+                saveQuickLinks(); renderQuickLinks();
+            });
         }
 
         function moveQuickLink(id, delta) {
