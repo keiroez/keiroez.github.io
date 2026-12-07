@@ -21,6 +21,8 @@
 //   shortcuts?  { run?, copy?, clear? } seletores CSS dentro da view para Ctrl+Enter,
 //                        Ctrl+Shift+C e Ctrl+Shift+Backspace (botão é clicado; campo é copiado)
 //   keywords?   string   termos extras para a busca da paleta (Ctrl+K)
+//   persist?    string[] ids dos campos cujo conteúdo sobrevive ao recarregar (chave state_<id>)
+//   ephemeral?  string   para ferramentas com dados sensíveis: não salva nada; o texto explica o quê
 //   sidebar?    { position: 'top'|'bottom', title, href, render({ slot, badge }) }
 //                        bloco próprio na barra lateral (ex.: tarefas pendentes, links)
 // ─────────────────────────────────────────────────────────────────

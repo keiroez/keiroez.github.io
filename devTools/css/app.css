@@ -376,3 +376,9 @@ textarea.form-control.editor-mid  { min-height: 28vh; }
 
 /* Link do ticket: domínios longos não estouram a linha da tarefa */
 .task-link-badge { max-width: 14rem; overflow: hidden; text-overflow: ellipsis; }
+
+/* Indicador de persistência no header da ferramenta (#12) */
+.tool-persist { display: inline-flex; align-items: center; gap: 0.3rem; font-size: 0.72rem; color: var(--app-muted); white-space: nowrap; }
+.tool-persist[data-kind="tooBig"] { color: var(--bs-warning-text-emphasis); }
+.tool-persist + .tool-info { margin-left: 0.25rem; }
+@media (max-width: 575.98px) { .tool-persist-label { display: none; } }

@@ -87,6 +87,7 @@ export default {
     keywords: 'arquivo documento',
     info: 'Conversão 100% local: o PDF é montado no navegador e nada é enviado.',
     template,
+    ephemeral: 'O conteúdo colado não é salvo: some ao recarregar a página.',
     shortcuts: { run: '[data-action="convert"]', clear: '[data-action="clear"]' },
     actions: { convert: convertBase64toPdf, clear: clearBase64 },
 };

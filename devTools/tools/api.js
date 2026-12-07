@@ -148,6 +148,7 @@ export default {
     info: 'As requisições saem direto do seu navegador: a API precisa permitir CORS para esta origem. Nada é enviado a servidores intermediários.',
     storageKeys: [KEY],
     template,
+    ephemeral: 'Headers e body não são salvos: somem ao recarregar. Só a última URL fica guardada.',
     shortcuts: { run: '#api-run-btn', copy: '#api-copy-btn' },
     actions: { run: runApiRequest, copy: copyApiResponse },
     init() {
