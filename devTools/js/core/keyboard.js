@@ -10,6 +10,7 @@ import { toggleTheme } from './theme.js';
 import { exportBackup } from './backup.js';
 import { loadJSON } from './storage.js';
 import { showToast } from './toast.js';
+import { detectPaste } from './smart-paste.js';
 
 const IS_MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
 const MOD = IS_MAC ? '⌘' : 'Ctrl';
@@ -22,6 +23,7 @@ const TOOL_SHORTCUTS = [
 const GLOBAL_SHORTCUTS = [
     { keys: [MOD, 'K'], label: 'Paleta de comandos: ferramentas, links e ações' },
     { keys: ['?'],      label: 'Este painel de atalhos' },
+    { keys: [MOD, 'V'], label: 'Fora de um campo: reconhece o que foi colado (JWT, JSON, timestamp, Base64, CPF/CNPJ…) e sugere a ferramenta' },
     { keys: ['Esc'],    label: 'Fecha paleta, menus e janelas; num campo de ferramenta, sai do campo' },
 ];
 
@@ -154,7 +156,19 @@ export function initKeyboard(tools) {
             : available.length ? `Em ${tool.name}: ${available.join(', ')}.` : `${tool.name} não tem atalhos próprios.`;
         help.modal.show();
     };
-    const palette = createPalette(buildCommands(tools, { openHelp }));
+    const palette = createPalette(buildCommands(tools, { openHelp }), { onPaste: detectPaste });
+
+    // Smart paste: colar fora de um campo sugere a ferramenta certa. Dentro de campos, a colagem é
+    // sempre normal; com uma janela aberta, quem decide é ela (a paleta trata a própria busca).
+    document.addEventListener('paste', e => {
+        if (isTyping(e.target) || openModal() || palette.isOpen()) return;
+        const text = e.clipboardData?.getData('text') ?? '';
+        if (!text.trim()) return;
+        e.preventDefault();
+        const suggestions = detectPaste(text);
+        if (suggestions.length) palette.openWith(suggestions);
+        else showToast('Não reconheci o conteúdo colado. Cole direto no campo da ferramenta.', { icon: 'bi-clipboard-x' });
+    });
 
     $('palette-btn').addEventListener('click', () => palette.open());
     document.querySelectorAll('[data-mod-key]').forEach(el => { el.textContent = `${MOD} K`; });

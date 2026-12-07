@@ -5,6 +5,9 @@
 // Um comando: { id, title, group, icon?, hint?, keywords?, run(), immediate? }
 //   immediate: roda ainda dentro do gesto do usuário (ex.: window.open), antes de fechar a paleta.
 //   Os demais rodam depois que a paleta fecha, para poderem mover o foco à vontade.
+//
+// Modo "conteúdo colado": openWith(comandos) mostra só as sugestões para o que foi colado.
+// Colar dentro da busca também entra nesse modo, se onPaste(texto) reconhecer o conteúdo.
 
 const GROUP_ORDER = ['Ferramentas', 'Ações', 'Links'];
 const MAX_RESULTS = 50;
@@ -17,7 +20,7 @@ const html = `
                 <i class="bi bi-search" aria-hidden="true"></i>
                 <input id="palette-input" type="text" class="form-control" autocomplete="off" spellcheck="false"
                     role="combobox" aria-expanded="true" aria-controls="palette-list" aria-autocomplete="list"
-                    aria-label="Buscar ferramentas, links e ações" placeholder="Buscar ferramentas, links e ações…">
+                    aria-label="Buscar ferramentas, links e ações, ou colar um conteúdo" placeholder="Buscar ferramentas, links e ações…">
                 <kbd class="palette-kbd">Esc</kbd>
             </div>
             <ul id="palette-list" class="palette-list" role="listbox" aria-label="Resultados"></ul>
@@ -86,7 +89,9 @@ function highlight(el, text, indices) {
     flush();
 }
 
-export function createPalette(getCommands) {
+const PLACEHOLDER = 'Buscar ferramentas, links e ações…';
+
+export function createPalette(getCommands, { onPaste } = {}) {
     document.body.insertAdjacentHTML('beforeend', html);
     const modalEl = document.getElementById('paletteModal');
     const input = document.getElementById('palette-input');
@@ -95,6 +100,7 @@ export function createPalette(getCommands) {
     const modal = new bootstrap.Modal(modalEl);
 
     let results = [];
+    let pasted = null;   // sugestões do modo "conteúdo colado"
     let active = 0;
     let pending = null;
     let returnFocus = null;
@@ -113,7 +119,7 @@ export function createPalette(getCommands) {
     }
 
     function render() {
-        results = rank(getCommands(), input.value);
+        results = rank(pasted || getCommands(), input.value);
         list.innerHTML = '';
         let lastGroup = null;
         const grouped = !input.value.trim();
@@ -155,7 +161,7 @@ export function createPalette(getCommands) {
             const empty = document.createElement('li');
             empty.className = 'palette-empty';
             empty.setAttribute('role', 'presentation');
-            empty.textContent = 'Nada encontrado.';
+            empty.textContent = pasted ? 'Nenhuma sugestão para este filtro.' : 'Nada encontrado.';
             list.appendChild(empty);
         }
         status.textContent = results.length ? `${results.length} resultado${results.length > 1 ? 's' : ''}` : 'Nada encontrado';
@@ -185,7 +191,21 @@ export function createPalette(getCommands) {
         }
     }
 
+    function enterPasteMode(commands) {
+        pasted = commands;
+        input.value = '';
+        input.placeholder = 'Filtrar sugestões para o conteúdo colado…';
+        render();
+    }
+
     input.addEventListener('input', render);
+    // A busca também serve de caixa "cole qualquer coisa"
+    input.addEventListener('paste', e => {
+        const commands = onPaste?.(e.clipboardData?.getData('text') ?? '');
+        if (!commands?.length) return;   // não reconhecido: cola como texto de busca
+        e.preventDefault();
+        enterPasteMode(commands);
+    });
     input.addEventListener('keydown', e => { if (!e.isComposing) onKey(e); });
 
     // O Bootstrap anima o fundo antes de exibir o modal: até lá o campo não pode receber foco.
@@ -209,6 +229,8 @@ export function createPalette(getCommands) {
     modalEl.addEventListener('hidden.bs.modal', () => {
         shown = false;
         opening = false;
+        pasted = null;
+        input.placeholder = PLACEHOLDER;
         const cmd = pending;
         pending = null;
         if (cmd) cmd.run();
@@ -223,6 +245,14 @@ export function createPalette(getCommands) {
             input.value = '';
             render();
             opening = true;
+            modal.show();
+        },
+        // Abre já no modo "conteúdo colado"
+        openWith(commands) {
+            if (opening || modalEl.classList.contains('show')) { enterPasteMode(commands); return; }
+            returnFocus = document.activeElement;
+            opening = true;
+            enterPasteMode(commands);
             modal.show();
         },
         close: hide,
