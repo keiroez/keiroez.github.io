@@ -6,6 +6,7 @@ import { goTo } from './workbench.js';
 import { toastUndo } from './toast.js';
 import { base64ToBytes, b64UrlPad, b64UrlDecode } from '../shared/encoding.js';
 import { isValidCpf, isValidCnpj, normalizeCnpj } from '../shared/documents.js';
+import { looksLikeCurl, parseCurl } from '../shared/curl.js';
 
 const MAX_PASTE = 5_000_000;   // acima disso não vale a pena analisar
 const $ = id => document.getElementById(id);
@@ -44,6 +45,15 @@ function jwt(text) {
     try { alg = JSON.parse(b64UrlDecode(m[1])).alg || ''; } catch { return []; }
     return [{ title: 'Abrir no Decodificador JWT', icon: 'bi-shield-lock', category: 'decodificar', hint: alg ? `JWT · ${alg}` : 'JWT',
         run: sendTo('jwt', 'jwt-input', text) }];
+}
+
+function curl(text) {
+    if (!looksLikeCurl(text)) return [];
+    const { method, url } = parseCurl(text);   // cURL quebrado: o try de detectPaste descarta
+    let host = url;
+    try { host = new URL(url).host; } catch { /* URL com {{variáveis}} */ }
+    return [{ title: 'Importar no API Tester', icon: 'bi-send', category: 'rede', hint: `cURL · ${method} ${host}`,
+        run: sendTo('api', 'api-curl-input', text, { after: click('#mod-api [data-action="import-curl"]') }) }];
 }
 
 function json(text) {
@@ -114,7 +124,7 @@ function htmlEntities(text) {
         run: sendTo('encode', 'encode-input', text, { before: () => setField($('encode-op'), 'html'), after: click('#mod-encode [data-mode="dec"]') }) }];
 }
 
-const DETECTORS = [jwt, json, timestamp, documents, base64, urlEncoded, htmlEntities];
+const DETECTORS = [curl, jwt, json, timestamp, documents, base64, urlEncoded, htmlEntities];
 
 // Sugestões para o texto colado, já no formato de comando da paleta ([] se nada reconhecido)
 export function detectPaste(raw) {
