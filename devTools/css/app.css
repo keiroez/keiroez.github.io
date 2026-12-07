@@ -194,6 +194,7 @@ textarea.form-control.editor-mid  { min-height: 28vh; }
 .task-done, .subtask-done { text-decoration: line-through; color: var(--app-muted); }
 .task-progress { height: 4px; margin-top: 4px; }
 .subtask-item { padding: 6px 8px; }
+.subtask-text { border: 0; padding: 0; background: none; color: inherit; text-align: left; cursor: text; }
 .task-meta-badge { font-size: 0.7rem; }
 /* Em telas estreitas os badges descem de linha em vez de esmagar o título */
 .task-row-top { flex-wrap: wrap; row-gap: 2px; }
@@ -217,7 +218,7 @@ textarea.form-control.editor-mid  { min-height: 28vh; }
 .ts-result { font-size: 0.85rem; padding: 8px 10px; min-height: 36px; word-break: break-all; }
 .ts-row { display: flex; flex-wrap: wrap; column-gap: 8px; }  /* valor longo desce inteiro em vez de quebrar no meio */
 .ts-k { flex: 0 0 auto; font-weight: 600; }
-.ts-v { cursor: pointer; border-bottom: 1px dotted transparent; }
+.ts-v { cursor: pointer; border: 0; border-bottom: 1px dotted transparent; padding: 0; background: none; color: inherit; font: inherit; text-align: left; }
 .ts-v:hover { border-bottom-color: currentColor; }
 .ts-v.ts-copied { color: var(--bs-success) !important; }
 .ts-unit { font-size: 0.72rem; }
@@ -248,7 +249,7 @@ textarea.form-control.editor-mid  { min-height: 28vh; }
 /* ── Diff ─────────────────────────────────────────────────────── */
 .diff-out { overflow: auto; max-height: 65vh; flex: 1; min-height: 90px; font-size: 0.8rem; }
 .diff-row { display: flex; align-items: flex-start; white-space: pre-wrap; word-break: break-word; }
-.diff-ln { flex: 0 0 2.8em; text-align: right; padding: 0 6px; color: #8c959f; user-select: none; background: rgba(0,0,0,0.03); }
+.diff-ln { flex: 0 0 2.8em; text-align: right; padding: 0 6px; color: #57606a; user-select: none; background: rgba(0,0,0,0.03); }
 .diff-sign { flex: 0 0 1.2em; text-align: center; user-select: none; }
 .diff-text { flex: 1 1 auto; padding-right: 8px; }
 .diff-add { background: #e6ffec; }
@@ -301,7 +302,7 @@ textarea.form-control.editor-mid  { min-height: 28vh; }
     background-color: #0d1117; border-color: #58a6ff; color: #e6edf3;
     box-shadow: 0 0 0 3px rgba(88,166,255,0.15);
 }
-[data-bs-theme="dark"] .form-control::placeholder { color: #6e7681; }
+[data-bs-theme="dark"] .form-control::placeholder { color: #8b949e; }   /* AA: 5.6:1 */
 
 [data-bs-theme="dark"] .accordion-button { background-color: var(--app-surface); color: #c9d1d9; }
 [data-bs-theme="dark"] .accordion-button:not(.collapsed) { background-color: #21262d; color: #e6edf3; }
@@ -320,7 +321,7 @@ textarea.form-control.editor-mid  { min-height: 28vh; }
 [data-bs-theme="dark"] .json-null   { color: #8b949e; }
 [data-bs-theme="dark"] .jwt-claim-table td:first-child { color: #79c0ff; }
 
-[data-bs-theme="dark"] .diff-ln { background: rgba(255,255,255,0.03); color: #6e7681; }
+[data-bs-theme="dark"] .diff-ln { background: rgba(255,255,255,0.03); color: #9da7b3; }
 [data-bs-theme="dark"] .diff-add { background: rgba(46,160,67,0.18); }
 [data-bs-theme="dark"] .diff-del { background: rgba(248,81,73,0.18); }
 [data-bs-theme="dark"] .diff-add .diff-sign { color: #7ee787; }
@@ -358,3 +359,20 @@ textarea.form-control.editor-mid  { min-height: 28vh; }
 .shortcuts-body caption { font-size: 0.72rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--app-muted); padding-bottom: 0.25rem; }
 @media (max-width: 575.98px) { .palette-dialog { margin: 0.5rem; } .palette-footer { display: none; } }
 .shortcuts-body td:first-child { width: 12rem; }
+
+/* ── Contraste AA (#6) ───────────────────────────────────────────────
+   No tema escuro o Bootstrap mantém as cores de texto do tema claro em .text-danger e nos
+   botões outline; sobre o fundo escuro elas ficam abaixo de 4.5:1. */
+.text-danger { color: #b02a37 !important; }                       /* 6.1:1 sobre as superfícies claras */
+[data-bs-theme="dark"] .text-danger { color: #f85149 !important; } /* 5.2:1 ou mais */
+[data-bs-theme="dark"] .btn-outline-secondary { --bs-btn-color: #a1a9b2; --bs-btn-border-color: #5c636a; }
+[data-bs-theme="dark"] .btn-outline-success   { --bs-btn-color: #3fb950; --bs-btn-border-color: #2ea043; }
+[data-bs-theme="dark"] .btn-outline-danger    { --bs-btn-color: #f85149; --bs-btn-border-color: #da3633; }
+
+/* ── Foco visível (#6) ───────────────────────────────────────────────
+   O ⓘ só mudava de cor e os checkboxes com .shadow-none perdiam o anel do Bootstrap. */
+.tool-info:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; box-shadow: none; }
+.form-check-input:focus-visible { outline: 2px solid var(--accent, var(--bs-primary)); outline-offset: 2px; }
+
+/* Link do ticket: domínios longos não estouram a linha da tarefa */
+.task-link-badge { max-width: 14rem; overflow: hidden; text-overflow: ellipsis; }

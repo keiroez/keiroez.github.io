@@ -1,4 +1,5 @@
 import { $, flagInvalid, bindActions, iconButton } from '../js/core/dom.js';
+import { normalizeHttpUrl, describeTicketLink } from '../js/shared/url.js';
 import { loadJSON, saveJSON } from '../js/core/storage.js';
 import { toastUndo } from '../js/core/toast.js';
 
@@ -15,8 +16,8 @@ const template = `
                 aria-label="Nova tarefa" data-enter="add">
         </div>
         <div class="col-md-4">
-            <input type="url" id="task-redmine" class="form-control form-control-sm" placeholder="URL do Redmine (opcional)"
-                aria-label="URL do Redmine (opcional)" data-enter="add">
+            <input type="url" id="task-link" class="form-control form-control-sm" placeholder="Link do ticket (opcional)"
+                aria-label="Link do ticket, issue ou PR (opcional)" title="Jira, GitHub, GitLab, Redmine, Azure DevOps… qualquer endereço http(s)" data-enter="add">
         </div>
         <div class="col-md-2">
             <button type="button" class="btn btn-primary btn-sm w-100" data-action="add" title="Adicionar tarefa" aria-label="Adicionar tarefa">
@@ -95,10 +96,8 @@ const modalHtml = `
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
             </div>
             <div class="modal-body">
-                <div id="td-redmine-wrap" class="mb-3 d-none">
-                    <a id="td-redmine-link" href="#" target="_blank" rel="noopener noreferrer" class="badge bg-danger text-decoration-none">
-                        <i class="bi bi-bug-fill me-1" aria-hidden="true"></i>Abrir no Redmine
-                    </a>
+                <div id="td-link-wrap" class="mb-3 d-none">
+                    <a id="td-link" href="#" target="_blank" rel="noopener noreferrer" class="badge text-bg-secondary text-decoration-none task-link-badge"></a>
                 </div>
 
                 <label class="form-label fw-semibold small mb-1" for="td-notes">
@@ -137,15 +136,26 @@ const modalHtml = `
 
 const saveTasks = () => saveJSON(KEY, tasks);
 
+// Badge do link: nome do serviço + identificador (ex.: "Jira PROJ-123", "GitHub PR #42")
+function fillLinkBadge(a, href, prefix = '') {
+    const { label, icon } = describeTicketLink(href);
+    a.href = href;
+    a.title = `${href} (abre em nova aba)`;
+    a.innerHTML = `<i class="bi ${icon} me-1" aria-hidden="true"></i>`;
+    a.append(prefix + label);
+}
+
 // ── LISTA ─────────────────────────────────────────────────────────
 function addTask() {
     const titleInput = $('task-title');
-    const redmineInput = $('task-redmine');
+    const linkInput = $('task-link');
     const title = titleInput.value.trim();
     if (!title) return flagInvalid(titleInput);
-    tasks.push({ id: Date.now(), title, redmine: redmineInput.value.trim(), done: false });
+    const link = normalizeHttpUrl(linkInput.value);
+    if (linkInput.value.trim() && !link) return flagInvalid(linkInput);
+    tasks.push({ id: Date.now(), title, link: link || '', done: false });
     saveTasks(); renderTasks();
-    titleInput.value = ''; redmineInput.value = ''; titleInput.focus();
+    titleInput.value = ''; linkInput.value = ''; titleInput.focus();
 }
 
 function toggleTask(id) {
@@ -203,18 +213,19 @@ function renderTasks() {
 
         if (task.notes && task.notes.trim()) {
             const noteIcon = document.createElement('i');
-            noteIcon.className = 'bi bi-card-text text-secondary ms-2 flex-shrink-0';
+            noteIcon.className = 'bi bi-card-text text-body-secondary ms-2 flex-shrink-0';
             noteIcon.title = 'Possui detalhes';
             noteIcon.setAttribute('role', 'img');
             noteIcon.setAttribute('aria-label', 'Possui detalhes');
             topRow.appendChild(noteIcon);
         }
 
-        if (task.redmine) {
+        const link = normalizeHttpUrl(task.link);
+        if (link) {
             const a = document.createElement('a');
-            a.href = task.redmine; a.target = '_blank'; a.rel = 'noopener noreferrer';
-            a.className = 'badge bg-danger text-decoration-none ms-2 flex-shrink-0';
-            a.innerHTML = '<i class="bi bi-bug-fill me-1" aria-hidden="true"></i>Redmine';
+            a.href = link; a.target = '_blank'; a.rel = 'noopener noreferrer';
+            a.className = 'badge text-bg-secondary text-decoration-none ms-2 flex-shrink-0 task-link-badge';
+            fillLinkBadge(a, link);
             topRow.appendChild(a);
         }
 
@@ -232,7 +243,7 @@ function renderTasks() {
         actions.className = 'd-flex gap-1 flex-shrink-0';
         actions.append(
             iconButton('btn btn-link text-info p-0 border-0', 'Detalhes e subtarefas', 'bi-info-circle-fill', () => openTaskDetails(task.id)),
-            iconButton('btn btn-link text-secondary p-0 border-0', 'Editar tarefa', 'bi-pencil-fill', () => enterEditMode(li, task)),
+            iconButton('btn btn-link text-body-secondary p-0 border-0', 'Editar tarefa', 'bi-pencil-fill', () => enterEditMode(li, task)),
             iconButton('btn btn-link text-danger p-0 border-0', 'Excluir tarefa', 'bi-trash3-fill', () => deleteTask(task.id)),
         );
 
@@ -258,12 +269,13 @@ function enterEditMode(li, task) {
     const urlInput = document.createElement('input');
     urlInput.type = 'url';
     urlInput.className = 'form-control form-control-sm mb-2';
-    urlInput.value = task.redmine || '';
-    urlInput.placeholder = 'URL do Redmine (opcional)';
-    urlInput.setAttribute('aria-label', 'URL do Redmine (opcional)');
+    urlInput.value = task.link || '';
+    urlInput.placeholder = 'Link do ticket (opcional)';
+    urlInput.setAttribute('aria-label', 'Link do ticket, issue ou PR (opcional)');
 
     const save = () => {
         if (!titleInput.value.trim()) return flagInvalid(titleInput);
+        if (urlInput.value.trim() && !normalizeHttpUrl(urlInput.value)) return flagInvalid(urlInput);
         saveTaskEdit(task.id, titleInput.value, urlInput.value);
     };
     titleInput.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); urlInput.focus(); } });
@@ -293,7 +305,7 @@ function enterEditMode(li, task) {
 function saveTaskEdit(id, titleVal, urlVal) {
     const title = titleVal.trim();
     if (!title) return;
-    tasks = tasks.map(t => t.id === id ? { ...t, title, redmine: urlVal.trim() } : t);
+    tasks = tasks.map(t => t.id === id ? { ...t, title, link: normalizeHttpUrl(urlVal) || '' } : t);
     saveTasks();
     renderTasks();
 }
@@ -307,13 +319,9 @@ function openTaskDetails(id) {
     $('td-title').textContent = task.title;
     $('td-notes').value = task.notes || '';
 
-    const redmineWrap = $('td-redmine-wrap');
-    if (task.redmine) {
-        $('td-redmine-link').href = task.redmine;
-        redmineWrap.classList.remove('d-none');
-    } else {
-        redmineWrap.classList.add('d-none');
-    }
+    const link = normalizeHttpUrl(task.link);
+    $('td-link-wrap').classList.toggle('d-none', !link);
+    if (link) fillLinkBadge($('td-link'), link, 'Abrir ');
 
     renderSubtasks();
 
@@ -352,11 +360,13 @@ function renderSubtasks() {
         cb.setAttribute('aria-label', `Concluir subtarefa "${sub.text}"`);
         cb.addEventListener('change', () => toggleSubtask(sub.id));
 
-        const span = document.createElement('span');
-        span.className = (sub.done ? 'subtask-done ' : '') + 'text-break small';
+        // Botão (e não span clicável): editar também funciona pelo teclado
+        const span = document.createElement('button');
+        span.type = 'button';
+        span.className = (sub.done ? 'subtask-done ' : '') + 'subtask-text text-break small';
         span.textContent = sub.text;
-        span.title = 'Clique para editar';
-        span.style.cursor = 'text';
+        span.title = 'Editar subtarefa';
+        span.setAttribute('aria-label', `Editar subtarefa "${sub.text}"`);
         span.addEventListener('click', () => editSubtask(li, sub));
 
         left.appendChild(cb); left.appendChild(span);
@@ -474,7 +484,7 @@ export default {
     name: 'Tarefas Diárias',
     icon: 'bi-check2-square',
     category: 'contexto',
-    keywords: 'todo redmine',
+    keywords: 'todo ticket issue jira github redmine',
     placement: 'home',
     bodyClass: 'd-flex flex-column',
     fixed: true,
@@ -490,6 +500,12 @@ export default {
     init() {
         tasks = loadJSON(KEY, []);
         if (!Array.isArray(tasks)) tasks = [];
+        // Versões anteriores guardavam o link em "redmine" (também em backups antigos, que
+        // passam por aqui após a importação recarregar a página)
+        if (tasks.some(t => 'redmine' in t)) {
+            tasks = tasks.map(({ redmine, ...t }) => ({ ...t, link: normalizeHttpUrl(t.link || redmine) || '' }));
+            saveTasks();
+        }
 
         document.body.insertAdjacentHTML('beforeend', modalHtml);
         const modal = $('taskDetailModal');

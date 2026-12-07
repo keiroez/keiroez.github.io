@@ -29,7 +29,7 @@ const template = `
         </button>
     </div>
 
-    <div id="encode-error" class="alert alert-danger py-1 px-2 mb-0 small d-none"></div>
+    <div id="encode-error" data-announce="always" class="alert alert-danger py-1 px-2 mb-0 small d-none"></div>
 
     <div class="row g-2">
         <div class="col-lg-6">

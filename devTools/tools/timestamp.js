@@ -1,4 +1,5 @@
 import { $, toDatetimeLocal } from '../js/core/dom.js';
+import { announce } from '../js/core/announce.js';
 import { relativeTime } from '../js/shared/time.js';
 
 const template = `
@@ -86,13 +87,17 @@ function renderTsRows(el, rows) {
         const k = document.createElement('span');
         k.className = 'ts-k';
         k.textContent = `${label}:`;
-        const v = document.createElement('span');
+        // Botão: copiar também funciona pelo teclado; o "Copiado" é anunciado pelo leitor de tela
+        const v = document.createElement('button');
+        v.type = 'button';
         v.className = 'ts-v';
         v.textContent = value;
-        v.title = 'Clique para copiar';
+        v.title = 'Copiar';
+        v.setAttribute('aria-label', `${label}: ${value} (copiar)`);
         v.addEventListener('click', () => {
             navigator.clipboard.writeText(String(value)).then(() => {
                 v.classList.add('ts-copied');
+                announce(`${label} copiado`);
                 setTimeout(() => v.classList.remove('ts-copied'), 1000);
             });
         });

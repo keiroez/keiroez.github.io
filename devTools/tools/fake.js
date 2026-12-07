@@ -20,7 +20,7 @@ const template = `
     </label>
     <input type="text" id="fake-validate-input" class="form-control form-control-sm font-monospace fake-validate"
         placeholder="CPF, CNPJ numérico ou alfanumérico...">
-    <div id="fake-validate-result" class="small">&nbsp;</div>`;
+    <div id="fake-validate-result" data-announce class="small">&nbsp;</div>`;
 
 const FAKE_FIRST = ['Ana','Bruno','Carla','Diego','Eduarda','Felipe','Gabriela','Henrique','Isabela','João',
                     'Larissa','Marcelo','Natália','Otávio','Paula','Rafael','Sabrina','Thiago','Vanessa','William'];
@@ -167,7 +167,7 @@ function renderFakeData() {
 
         const copyBtn = document.createElement('button');
         copyBtn.type = 'button';
-        copyBtn.className = 'btn btn-link text-secondary p-0 border-0 me-2';
+        copyBtn.className = 'btn btn-link text-body-secondary p-0 border-0 me-2';
         copyBtn.title = 'Copiar';
         copyBtn.setAttribute('aria-label', `Copiar ${label}`);
         copyBtn.innerHTML = '<i class="bi bi-clipboard" aria-hidden="true"></i>';
@@ -176,7 +176,7 @@ function renderFakeData() {
 
         const againBtn = document.createElement('button');
         againBtn.type = 'button';
-        againBtn.className = 'btn btn-link text-secondary p-0 border-0';
+        againBtn.className = 'btn btn-link text-body-secondary p-0 border-0';
         againBtn.title = 'Gerar outro';
         againBtn.setAttribute('aria-label', `Gerar outro ${label}`);
         againBtn.innerHTML = '<i class="bi bi-arrow-repeat" aria-hidden="true"></i>';

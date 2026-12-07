@@ -1,4 +1,5 @@
 import { $, iconButton } from '../js/core/dom.js';
+import { normalizeHttpUrl } from '../js/shared/url.js';
 import { loadJSON, saveJSON } from '../js/core/storage.js';
 import { toastUndo } from '../js/core/toast.js';
 
@@ -20,11 +21,11 @@ const template = `
         </div>
     </div>
 
-    <div id="link-error" class="alert alert-danger py-1 px-2 mb-0 small d-none"></div>
+    <div id="link-error" data-announce="always" class="alert alert-danger py-1 px-2 mb-0 small d-none"></div>
 
     <ul class="list-group overflow-auto flex-grow-1 scroll-60" id="link-list"></ul>
     <p id="link-empty" class="text-muted fst-italic small mb-0 d-none">
-        Nenhum link salvo. Cadastre os atalhos que você mais usa (Redmine, Jenkins, wiki, ambientes).
+        Nenhum link salvo. Cadastre os atalhos que você mais usa (tickets, CI, wiki, ambientes).
     </p>`;
 
 const saveQuickLinks = () => saveJSON(KEY, quickLinks);
@@ -59,15 +60,6 @@ function renderSidebarLinks() {
     });
 }
 
-// Só http/https: bloqueia javascript: e data: em href
-function normalizeLinkUrl(raw) {
-    const value = raw.trim();
-    if (!value) return null;
-    const withScheme = /^[a-z][a-z0-9+.-]*:/i.test(value) ? value : `https://${value}`;
-    let url;
-    try { url = new URL(withScheme); } catch { return null; }
-    return ['http:', 'https:'].includes(url.protocol) ? url.href : null;
-}
 
 function showLinkError(msg) {
     const el = $('link-error');
@@ -80,7 +72,7 @@ function addQuickLink() {
     const urlEl  = $('link-url');
     $('link-error').classList.add('d-none');
 
-    const url = normalizeLinkUrl(urlEl.value);
+    const url = normalizeHttpUrl(urlEl.value);
     if (!url) return showLinkError('URL inválida — informe um endereço http:// ou https://.');
 
     const name = nameEl.value.trim() || new URL(url).hostname;
@@ -136,9 +128,9 @@ function renderQuickLinks() {
         const actions = document.createElement('div');
         actions.className = 'd-flex gap-1 flex-shrink-0';
 
-        const up = iconButton('btn btn-link text-secondary p-0 border-0', `Subir "${link.name}"`, 'bi-arrow-up', () => moveQuickLink(link.id, -1));
+        const up = iconButton('btn btn-link text-body-secondary p-0 border-0', `Subir "${link.name}"`, 'bi-arrow-up', () => moveQuickLink(link.id, -1));
         up.disabled = idx === 0;
-        const down = iconButton('btn btn-link text-secondary p-0 border-0', `Descer "${link.name}"`, 'bi-arrow-down', () => moveQuickLink(link.id, 1));
+        const down = iconButton('btn btn-link text-body-secondary p-0 border-0', `Descer "${link.name}"`, 'bi-arrow-down', () => moveQuickLink(link.id, 1));
         down.disabled = idx === quickLinks.length - 1;
         const del = iconButton('btn btn-link text-danger p-0 border-0', `Excluir "${link.name}"`, 'bi-trash3-fill', () => deleteQuickLink(link.id));
 
