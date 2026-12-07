@@ -18,7 +18,7 @@ const template = `
         </a>
     </div>
 
-    <div id="b64-status" class="small"></div>
+    <div id="b64-status" data-announce class="small"></div>
 
     <div id="b64-preview-wrap" class="d-none flex-grow-1">
         <iframe id="b64-preview" class="b64-preview" title="Preview do PDF"></iframe>

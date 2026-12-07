@@ -203,7 +203,7 @@ function renderTasks() {
 
         if (task.notes && task.notes.trim()) {
             const noteIcon = document.createElement('i');
-            noteIcon.className = 'bi bi-card-text text-secondary ms-2 flex-shrink-0';
+            noteIcon.className = 'bi bi-card-text text-body-secondary ms-2 flex-shrink-0';
             noteIcon.title = 'Possui detalhes';
             noteIcon.setAttribute('role', 'img');
             noteIcon.setAttribute('aria-label', 'Possui detalhes');
@@ -232,7 +232,7 @@ function renderTasks() {
         actions.className = 'd-flex gap-1 flex-shrink-0';
         actions.append(
             iconButton('btn btn-link text-info p-0 border-0', 'Detalhes e subtarefas', 'bi-info-circle-fill', () => openTaskDetails(task.id)),
-            iconButton('btn btn-link text-secondary p-0 border-0', 'Editar tarefa', 'bi-pencil-fill', () => enterEditMode(li, task)),
+            iconButton('btn btn-link text-body-secondary p-0 border-0', 'Editar tarefa', 'bi-pencil-fill', () => enterEditMode(li, task)),
             iconButton('btn btn-link text-danger p-0 border-0', 'Excluir tarefa', 'bi-trash3-fill', () => deleteTask(task.id)),
         );
 
@@ -352,11 +352,13 @@ function renderSubtasks() {
         cb.setAttribute('aria-label', `Concluir subtarefa "${sub.text}"`);
         cb.addEventListener('change', () => toggleSubtask(sub.id));
 
-        const span = document.createElement('span');
-        span.className = (sub.done ? 'subtask-done ' : '') + 'text-break small';
+        // Botão (e não span clicável): editar também funciona pelo teclado
+        const span = document.createElement('button');
+        span.type = 'button';
+        span.className = (sub.done ? 'subtask-done ' : '') + 'subtask-text text-break small';
         span.textContent = sub.text;
-        span.title = 'Clique para editar';
-        span.style.cursor = 'text';
+        span.title = 'Editar subtarefa';
+        span.setAttribute('aria-label', `Editar subtarefa "${sub.text}"`);
         span.addEventListener('click', () => editSubtask(li, sub));
 
         left.appendChild(cb); left.appendChild(span);

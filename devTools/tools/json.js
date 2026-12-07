@@ -11,7 +11,7 @@ const template = `
             <i class="bi bi-x-lg me-1" aria-hidden="true"></i>Limpar
         </button>
     </div>
-    <div id="json-error" class="alert alert-danger py-1 px-2 mb-0 small d-none"></div>
+    <div id="json-error" data-announce="always" class="alert alert-danger py-1 px-2 mb-0 small d-none"></div>
     <textarea id="json-input" class="form-control form-control-sm editor editor-tall" spellcheck="false"
         placeholder="Cole seu JSON cru aqui... (Ctrl+Enter formata)" aria-label="JSON de entrada"></textarea>`;
 

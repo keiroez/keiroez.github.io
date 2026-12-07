@@ -46,11 +46,11 @@ const template = `
         <button type="button" data-action="clear" class="btn btn-sm btn-outline-danger">
             <i class="bi bi-x-lg me-1" aria-hidden="true"></i>Limpar
         </button>
-        <span id="diff-add-badge" class="badge bg-success ms-auto" style="display:none!important"></span>
-        <span id="diff-del-badge" class="badge bg-danger" style="display:none!important"></span>
+        <span id="diff-add-badge" data-announce class="badge bg-success ms-auto" style="display:none!important"></span>
+        <span id="diff-del-badge" data-announce class="badge bg-danger" style="display:none!important"></span>
     </div>
 
-    <div id="diff-status" class="small"></div>
+    <div id="diff-status" data-announce class="small"></div>
 
     <div id="diff-output" class="diff-out mono-box d-none"></div>`;
 

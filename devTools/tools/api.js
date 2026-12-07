@@ -48,8 +48,8 @@ const template = `
 
     <!-- Barra de status -->
     <div class="d-flex align-items-center gap-2 flex-wrap">
-        <span id="api-status-badge" class="badge bg-secondary" style="display:none!important"></span>
-        <span id="api-time-badge" class="badge bg-secondary text-muted" style="display:none!important; font-weight:400"></span>
+        <span id="api-status-badge" data-announce class="badge bg-secondary" style="display:none!important"></span>
+        <span id="api-time-badge" data-announce class="badge bg-secondary" style="display:none!important; font-weight:400"></span>
         <button type="button" id="api-copy-btn" class="btn btn-sm btn-outline-secondary ms-auto" data-action="copy" style="display:none!important">
             <i class="bi bi-clipboard" aria-hidden="true"></i> Copiar
         </button>

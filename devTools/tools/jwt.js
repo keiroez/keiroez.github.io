@@ -11,32 +11,32 @@ const template = `
         <button type="button" data-action="clear" class="btn btn-sm btn-outline-secondary">
             <i class="bi bi-x-lg me-1" aria-hidden="true"></i>Limpar
         </button>
-        <span id="jwt-alg-badge" class="badge bg-secondary" style="display:none!important"></span>
-        <span id="jwt-exp-badge" class="badge bg-secondary" style="display:none!important"></span>
+        <span id="jwt-alg-badge" data-announce class="badge bg-secondary" style="display:none!important"></span>
+        <span id="jwt-exp-badge" data-announce class="badge bg-secondary" style="display:none!important"></span>
         <button type="button" id="jwt-copy-btn" class="btn btn-sm btn-outline-secondary ms-auto" data-action="copy" style="display:none!important">
             <i class="bi bi-clipboard" aria-hidden="true"></i> Copiar payload
         </button>
     </div>
 
-    <div id="jwt-error" class="alert alert-danger py-1 px-2 mb-0 small d-none"></div>
+    <div id="jwt-error" data-announce="always" class="alert alert-danger py-1 px-2 mb-0 small d-none"></div>
 
     <div id="jwt-result" class="d-none d-flex flex-column gap-2">
         <div class="row g-2">
             <div class="col-lg-4">
-                <div class="jwt-label text-secondary mb-1">Header</div>
+                <div class="jwt-label text-body-secondary mb-1">Header</div>
                 <div class="jwt-box mono-box"><pre id="jwt-header" class="jwt-pre"></pre></div>
             </div>
             <div class="col-lg-8">
-                <div class="jwt-label text-secondary mb-1">Payload</div>
+                <div class="jwt-label text-body-secondary mb-1">Payload</div>
                 <div class="jwt-box mono-box"><pre id="jwt-payload" class="jwt-pre"></pre></div>
             </div>
         </div>
         <div id="jwt-claims-wrap" class="d-none">
-            <div class="jwt-label text-secondary mb-1">Claims interpretadas</div>
+            <div class="jwt-label text-body-secondary mb-1">Claims interpretadas</div>
             <table class="jwt-claim-table"><tbody id="jwt-claims"></tbody></table>
         </div>
         <div>
-            <div class="jwt-label text-secondary mb-1">Assinatura</div>
+            <div class="jwt-label text-body-secondary mb-1">Assinatura</div>
             <div class="jwt-box mono-box"><span id="jwt-signature" class="font-monospace jwt-sig text-muted"></span></div>
         </div>
     </div>
