@@ -4,7 +4,7 @@ import { bytesToBase64, base64ToBytes, b64UrlPad } from '../js/shared/encoding.j
 const HASH_OPS = ['SHA-256', 'SHA-1', 'SHA-512'];
 
 const template = `
-    <select id="encode-op" class="form-select form-select-sm" aria-label="Operação">
+    <select id="encode-op" class="form-select form-select-sm w-auto" aria-label="Operação">
         <option value="base64">Base64</option>
         <option value="base64url">Base64 URL-safe</option>
         <option value="url">URL (encodeURIComponent)</option>
@@ -16,11 +16,9 @@ const template = `
         <option value="SHA-512">Hash SHA-512</option>
     </select>
 
-    <textarea id="encode-input" class="form-control form-control-sm font-monospace" rows="4"
-        placeholder="Texto de entrada..." aria-label="Texto de entrada"></textarea>
 
     <div class="d-flex gap-2 flex-wrap">
-        <button type="button" data-action="run" data-mode="enc" class="btn btn-sm btn-encode">
+        <button type="button" data-action="run" data-mode="enc" class="btn btn-sm btn-accent">
             <i class="bi bi-lock-fill me-1" aria-hidden="true"></i>Codificar
         </button>
         <button type="button" id="encode-dec-btn" data-action="run" data-mode="dec" class="btn btn-sm btn-outline-secondary">
@@ -33,8 +31,16 @@ const template = `
 
     <div id="encode-error" class="alert alert-danger py-1 px-2 mb-0 small d-none"></div>
 
-    <textarea id="encode-output" class="form-control form-control-sm font-monospace flex-grow-1" rows="4"
-        placeholder="Resultado..." aria-label="Resultado" readonly></textarea>
+    <div class="row g-2">
+        <div class="col-lg-6">
+            <textarea id="encode-input" class="form-control form-control-sm editor editor-mid" spellcheck="false"
+                placeholder="Texto de entrada..." aria-label="Texto de entrada"></textarea>
+        </div>
+        <div class="col-lg-6">
+            <textarea id="encode-output" class="form-control form-control-sm editor editor-mid" spellcheck="false"
+                placeholder="Resultado..." aria-label="Resultado" readonly></textarea>
+        </div>
+    </div>
 
     <div class="d-flex gap-2 flex-wrap">
         <button type="button" data-action="copy" id="encode-copy-btn" class="btn btn-sm btn-outline-secondary">
@@ -134,8 +140,6 @@ export default {
     name: 'Encoder / Decoder',
     icon: 'bi-arrow-left-right',
     category: 'decodificar',
-    width: 'third',
-    header: 'bg-encode',
     template,
     actions: {
         run: el => runEncode(el.dataset.mode),

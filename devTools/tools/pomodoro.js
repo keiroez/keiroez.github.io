@@ -1,6 +1,7 @@
 import { $, dateStamp } from '../js/core/dom.js';
 import { loadJSON, saveJSON } from '../js/core/storage.js';
 import { showToast } from '../js/core/toast.js';
+import { baseTitle } from '../js/core/title.js';
 
 const STATE_KEY = 'pomo_state';
 const STATS_KEY = 'pomo_stats';
@@ -11,7 +12,6 @@ const POMO_MODES = {
     long:  [15, 'Pausa longa',  'bg-info'],
 };
 const POMO_LONG_EVERY = 4;   // a cada N focos concluídos, pausa longa
-const BASE_TITLE = document.title;
 
 // O tempo restante é derivado de um timestamp de fim (endAt), e não de um
 // contador decrementado: não atrasa com aba em segundo plano e sobrevive a reload.
@@ -24,21 +24,30 @@ const pomoRunning      = () => pomo.endAt !== null;
 const pomoRemainingMs  = () => pomoRunning() ? Math.max(0, pomo.endAt - Date.now()) : pomo.remaining;
 const savePomoState    = () => saveJSON(STATE_KEY, pomo);
 
+// Mini-timer da barra superior: sempre visível, em qualquer ferramenta
 const template = `
-    <div class="mb-2">
-        <span id="pomo-mode-label" class="badge bg-danger">Foco</span>
-    </div>
-    <h1 class="display-3 fw-bold mb-3" id="pomo-display" role="timer" aria-label="Tempo restante">25:00</h1>
-    <div class="btn-group w-100 shadow-sm mb-2">
-        <button type="button" class="btn btn-outline-danger" id="pomo-start-btn" data-action="toggle">Iniciar</button>
-        <button type="button" class="btn btn-outline-secondary" data-action="reset">Resetar</button>
-    </div>
-    <div class="btn-group w-100" role="group" aria-label="Modo do timer">
-        <button type="button" class="btn btn-sm btn-outline-danger" data-action="mode" data-mode="focus" title="Foco">25 min</button>
-        <button type="button" class="btn btn-sm btn-outline-secondary" data-action="mode" data-mode="short" title="Pausa curta">5 min</button>
-        <button type="button" class="btn btn-sm btn-outline-secondary" data-action="mode" data-mode="long" title="Pausa longa">15 min</button>
-    </div>
-    <div id="pomo-stats" class="pomo-stats text-muted mt-2" title="A cada 4 ciclos de foco, a pausa seguinte é longa"></div>`;
+    <div class="pomo-mini" id="pomo-mini">
+        <span id="pomo-mode-label" class="badge bg-danger pomo-mode d-none d-sm-inline-block">Foco</span>
+        <span id="pomo-display" class="pomo-clock" role="timer" aria-label="Pomodoro: tempo restante">25:00</span>
+        <button type="button" class="btn btn-sm btn-outline-light" id="pomo-start-btn" data-action="toggle"
+            title="Iniciar Pomodoro" aria-label="Iniciar Pomodoro"><i class="bi bi-play-fill" aria-hidden="true"></i></button>
+        <div class="dropdown">
+            <button type="button" class="btn btn-sm btn-outline-light dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false"
+                title="Opções do Pomodoro" aria-label="Opções do Pomodoro"></button>
+            <div class="dropdown-menu dropdown-menu-end pomo-menu p-3">
+                <div class="small fw-semibold mb-2">Pomodoro</div>
+                <div class="btn-group btn-group-sm w-100 mb-2" role="group" aria-label="Modo do timer">
+                    <button type="button" class="btn btn-outline-danger" data-action="mode" data-mode="focus" title="Foco">25 min</button>
+                    <button type="button" class="btn btn-outline-secondary" data-action="mode" data-mode="short" title="Pausa curta">5 min</button>
+                    <button type="button" class="btn btn-outline-secondary" data-action="mode" data-mode="long" title="Pausa longa">15 min</button>
+                </div>
+                <button type="button" class="btn btn-sm btn-outline-secondary w-100 mb-2" data-action="reset">
+                    <i class="bi bi-arrow-counterclockwise me-1" aria-hidden="true"></i>Resetar
+                </button>
+                <div id="pomo-stats" class="pomo-stats text-body-secondary" title="A cada 4 ciclos de foco, a pausa seguinte é longa"></div>
+            </div>
+        </div>
+    </div>`;
 
 function startPomoTimers() {
     stopPomoTimers();
@@ -109,7 +118,7 @@ function finishPomodoro(missed = false) {
 function renderPomoMode() {
     const [, label, badge] = POMO_MODES[pomo.mode];
     const lbl = $('pomo-mode-label');
-    lbl.textContent = label; lbl.className = `badge ${badge}`;
+    lbl.textContent = label; lbl.className = `badge ${badge} pomo-mode d-none d-sm-inline-block`;
 }
 
 function updatePomoUI() {
@@ -120,11 +129,14 @@ function updatePomoUI() {
     const btn = $('pomo-start-btn');
     const running = pomoRunning();
     const paused  = !running && pomo.remaining < pomoDuration(pomo.mode);
-    btn.textContent = running ? 'Pausar' : paused ? 'Continuar' : 'Iniciar';
-    btn.className   = running ? 'btn btn-danger' : 'btn btn-outline-danger';
+    const label   = `${running ? 'Pausar' : paused ? 'Continuar' : 'Iniciar'} ${POMO_MODES[pomo.mode][1].toLowerCase()}`;
+    btn.innerHTML = `<i class="bi ${running ? 'bi-pause-fill' : 'bi-play-fill'}" aria-hidden="true"></i>`;
+    btn.title = label;
+    btn.setAttribute('aria-label', label);
+    $('pomo-mini').classList.toggle('is-running', running);
 
-    // Contagem na aba: dá para acompanhar sem voltar ao dashboard
-    document.title = running ? `${clock} · ${POMO_MODES[pomo.mode][1]} — ${BASE_TITLE}` : BASE_TITLE;
+    // Contagem na aba: dá para acompanhar de qualquer outra aba
+    document.title = running ? `${clock} · ${POMO_MODES[pomo.mode][1]} — ${baseTitle()}` : baseTitle();
 }
 
 // Estatística do dia (zera quando a data muda)
@@ -175,12 +187,10 @@ function playPomoSound() {
 
 export default {
     id: 'pomodoro',
-    name: 'Pomodoro Timer',
+    name: 'Pomodoro',
     icon: 'bi-alarm',
     category: 'contexto',
-    width: 'quarter',
-    header: 'bg-danger text-white',
-    bodyClass: 'text-center d-flex flex-column justify-content-center',
+    placement: 'navbar',
     // Estado do timer e contador do dia são efêmeros: ficam fora do backup de propósito
     // (restaurar um timer "rodando" de outro dia contaria um ciclo que não aconteceu).
     storageKeys: [],
@@ -208,5 +218,6 @@ export default {
         }
         updatePomoUI();
         document.addEventListener('visibilitychange', updatePomoUI);
+        document.addEventListener('basetitlechange', updatePomoUI);   // troca de ferramenta muda o título-base
     },
 };

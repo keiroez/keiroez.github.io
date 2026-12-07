@@ -22,12 +22,42 @@ const template = `
 
     <div id="link-error" class="alert alert-danger py-1 px-2 mb-0 small d-none"></div>
 
-    <ul class="list-group overflow-auto flex-grow-1" id="link-list" style="max-height: 320px;"></ul>
+    <ul class="list-group overflow-auto flex-grow-1 scroll-60" id="link-list"></ul>
     <p id="link-empty" class="text-muted fst-italic small mb-0 d-none">
         Nenhum link salvo. Cadastre os atalhos que você mais usa (Redmine, Jenkins, wiki, ambientes).
     </p>`;
 
 const saveQuickLinks = () => saveJSON(KEY, quickLinks);
+
+// ── BLOCO NA BARRA LATERAL ────────────────────────────────────────
+let sidebarSlot = null;
+
+function renderSidebarLinks() {
+    if (!sidebarSlot) return;
+    sidebarSlot.innerHTML = '';
+    if (!quickLinks.length) {
+        const empty = document.createElement('a');
+        empty.className = 'sidebar-empty';
+        empty.href = '#/links';
+        empty.textContent = 'Cadastrar links…';
+        sidebarSlot.appendChild(empty);
+        return;
+    }
+    quickLinks.forEach(link => {
+        const row = document.createElement('div');
+        row.className = 'sidebar-item';
+        const a = document.createElement('a');
+        a.className = 'sidebar-item-text';
+        a.href = link.url; a.target = '_blank'; a.rel = 'noopener noreferrer';
+        a.title = `${link.url} (abre em nova aba)`;
+        a.textContent = link.name;
+        const icon = document.createElement('i');
+        icon.className = 'bi bi-box-arrow-up-right text-body-secondary small';
+        icon.setAttribute('aria-hidden', 'true');
+        row.append(a, icon);
+        sidebarSlot.appendChild(row);
+    });
+}
 
 // Só http/https: bloqueia javascript: e data: em href
 function normalizeLinkUrl(raw) {
@@ -116,6 +146,8 @@ function renderQuickLinks() {
         li.append(left, actions);
         list.appendChild(li);
     });
+
+    renderSidebarLinks();
 }
 
 export default {
@@ -123,8 +155,13 @@ export default {
     name: 'Links Rápidos',
     icon: 'bi-link-45deg',
     category: 'contexto',
-    width: 'third',
-    header: 'bg-links',
+    placement: 'home',
+    sidebar: {
+        position: 'bottom',
+        title: 'Links',
+        href: '#/links',
+        render({ slot }) { sidebarSlot = slot; renderSidebarLinks(); },
+    },
     storageKeys: [KEY],
     template,
     actions: { add: addQuickLink },

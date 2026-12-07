@@ -25,7 +25,7 @@
         connect-src *;
         base-uri 'none';
         form-action 'none'">
-    <title>Dev Dashboard</title>
+    <title>Dev Workstation</title>
     <!-- SRI: o navegador recusa o arquivo se o CDN servir conteúdo diferente do esperado -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"
         integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
@@ -36,58 +36,76 @@
     <script src="js/theme-init.js"></script>
 </head>
 <body>
+    <a class="visually-hidden-focusable skip-link" href="#workspace">Pular para o conteúdo</a>
 
-    <nav class="navbar navbar-expand-lg navbar-dark bg-dark mb-4 shadow-sm">
-        <div class="container-fluid">
-            <a class="navbar-brand" href="#"><i class="bi bi-terminal-fill me-2" aria-hidden="true"></i>Dev Workstation</a>
+    <nav class="navbar navbar-dark app-navbar" aria-label="Barra superior">
+        <div class="container-fluid gap-2 flex-nowrap">
+            <button class="btn btn-sm btn-outline-light d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#sidebar"
+                aria-controls="sidebar" aria-label="Abrir menu de ferramentas">
+                <i class="bi bi-list" aria-hidden="true"></i>
+            </button>
+            <a class="navbar-brand me-auto" href="#/" aria-label="Dev Workstation — página Hoje">
+                <i class="bi bi-terminal-fill" aria-hidden="true"></i><span class="d-none d-sm-inline ms-2">Dev Workstation</span>
+            </a>
 
-            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav"
-                aria-controls="navbarNav" aria-expanded="false" aria-label="Abrir menu">
-                <span class="navbar-toggler-icon"></span>
+            <!-- Widgets compactos (placement 'navbar', ex.: Pomodoro) -->
+            <div id="navbar-widgets" class="d-flex align-items-center gap-2"></div>
+
+            <button type="button" id="theme-toggle-btn" class="btn btn-sm btn-outline-light" title="Alternar tema" aria-label="Alternar tema">
+                <i class="bi bi-sun-fill" aria-hidden="true"></i>
             </button>
 
-            <div class="collapse navbar-collapse justify-content-end" id="navbarNav">
-                <!-- Backup -->
-                <button type="button" id="btn-export" class="btn btn-outline-light btn-sm me-1" title="Exportar backup JSON" aria-label="Exportar backup JSON">
-                    <i class="bi bi-download" aria-hidden="true"></i>
+            <!-- Configurações: visibilidade (gerada do registro), backup e reset -->
+            <div class="dropdown">
+                <button class="btn btn-sm btn-outline-light" type="button" id="settingsDropdown" data-bs-toggle="dropdown"
+                    data-bs-auto-close="outside" aria-expanded="false" title="Configurações" aria-label="Configurações">
+                    <i class="bi bi-gear-fill" aria-hidden="true"></i>
                 </button>
-                <button type="button" id="btn-import" class="btn btn-outline-light btn-sm me-2" title="Importar backup JSON" aria-label="Importar backup JSON">
-                    <i class="bi bi-upload" aria-hidden="true"></i>
-                </button>
+                <ul class="dropdown-menu dropdown-menu-end settings-menu" aria-labelledby="settingsDropdown">
+                    <li><h2 class="dropdown-header">Ferramentas visíveis</h2></li>
+                    <li><ul class="list-unstyled mb-0" id="visibility-list"></ul></li>
+                    <li><hr class="dropdown-divider"></li>
+                    <li><h2 class="dropdown-header">Dados</h2></li>
+                    <li><button type="button" class="dropdown-item" id="btn-export"><i class="bi bi-download me-2" aria-hidden="true"></i>Exportar backup</button></li>
+                    <li><button type="button" class="dropdown-item" id="btn-import"><i class="bi bi-upload me-2" aria-hidden="true"></i>Importar backup</button></li>
+                    <li><button type="button" class="dropdown-item text-danger" id="btn-reset"><i class="bi bi-arrow-counterclockwise me-2" aria-hidden="true"></i>Resetar e apagar tudo</button></li>
+                </ul>
                 <input type="file" id="import-file" accept=".json" hidden>
-
-                <!-- Reset -->
-                <button type="button" id="btn-reset" class="btn btn-outline-danger btn-sm me-2" title="Resetar aplicação e limpar todos os dados" aria-label="Resetar aplicação e limpar todos os dados">
-                    <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>
-                </button>
-
-                <!-- Tema -->
-                <button type="button" id="theme-toggle-btn" class="btn btn-outline-light me-2" title="Alternar tema" aria-label="Alternar tema">
-                    <i class="bi bi-sun-fill" aria-hidden="true"></i>
-                </button>
-
-                <!-- Módulos (lista gerada a partir do registro de ferramentas) -->
-                <div class="dropdown">
-                    <button class="btn btn-outline-light dropdown-toggle" type="button" id="moduleDropdown" data-bs-toggle="dropdown"
-                        data-bs-auto-close="outside" aria-expanded="false">
-                        <i class="bi bi-grid-3x3-gap-fill me-2" aria-hidden="true"></i>Gerenciar Módulos
-                    </button>
-                    <ul class="dropdown-menu dropdown-menu-end p-3 module-menu" id="module-menu" aria-labelledby="moduleDropdown"></ul>
-                </div>
             </div>
         </div>
     </nav>
 
-    <main class="container-fluid px-4">
-        <!-- Cards gerados a partir de js/registry.js -->
-        <div class="row g-4" id="dashboard-grid"></div>
-    </main>
+    <div class="workbench">
+        <!-- Barra lateral: fixa a partir de lg, offcanvas abaixo disso -->
+        <aside class="offcanvas-lg offcanvas-start sidebar" tabindex="-1" id="sidebar" aria-labelledby="sidebar-label">
+            <div class="offcanvas-header d-lg-none">
+                <h2 class="offcanvas-title fs-6" id="sidebar-label">Ferramentas</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#sidebar" aria-label="Fechar menu"></button>
+            </div>
+            <div class="offcanvas-body">
+                <nav id="sidebar-nav" class="sidebar-nav" aria-label="Ferramentas"></nav>
+            </div>
+        </aside>
+
+        <main id="workspace" class="workspace" tabindex="-1">
+            <!-- Página "Hoje" (#/): widgets de contexto -->
+            <div id="view-home">
+                <div class="home-head">
+                    <h1 class="home-title" tabindex="-1">Hoje</h1>
+                    <span id="home-date" class="text-body-secondary"></span>
+                </div>
+                <div id="home-grid" class="home-grid"></div>
+            </div>
+            <!-- Uma view por ferramenta (#/<id>), geradas de js/registry.js -->
+            <div id="views"></div>
+        </main>
+    </div>
 
     <!-- TOASTS -->
     <div id="toast-container" class="toast-container position-fixed bottom-0 end-0 p-3" aria-live="polite" aria-atomic="false"></div>
 
     <noscript>
-        <div class="container py-5 text-center">O Dev Dashboard precisa de JavaScript habilitado.</div>
+        <div class="container py-5 text-center">O Dev Workstation precisa de JavaScript habilitado.</div>
     </noscript>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"

@@ -24,13 +24,63 @@ const template = `
             </button>
         </div>
     </div>
-    <div class="overflow-auto flex-grow-1" style="max-height: 350px;">
-        <h6>A Fazer</h6>
+    <div class="overflow-auto flex-grow-1 scroll-60">
+        <h3 class="h6">A Fazer</h3>
         <ul class="list-group mb-3" id="todo-list"></ul>
         <hr>
-        <h6>Concluído</h6>
+        <h3 class="h6">Concluído</h3>
         <ul class="list-group" id="done-list"></ul>
     </div>`;
+
+// ── BLOCO "HOJE" NA BARRA LATERAL ─────────────────────────────────
+// Tarefas pendentes sempre à vista, em qualquer ferramenta
+const SIDEBAR_MAX = 6;
+let sidebarUi = null;
+
+function renderSidebarTasks() {
+    if (!sidebarUi) return;
+    const { slot, badge } = sidebarUi;
+    const pending = tasks.filter(t => !t.done);
+
+    badge.textContent = pending.length;
+    badge.title = pending.length === 1 ? '1 tarefa pendente' : `${pending.length} tarefas pendentes`;
+    badge.classList.toggle('d-none', pending.length === 0);
+
+    slot.innerHTML = '';
+    if (!pending.length) {
+        slot.innerHTML = '<span class="sidebar-empty">Nenhuma tarefa pendente.</span>';
+        return;
+    }
+
+    pending.slice(0, SIDEBAR_MAX).forEach(task => {
+        const row = document.createElement('div');
+        row.className = 'sidebar-item';
+
+        const cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.className = 'form-check-input';
+        cb.setAttribute('aria-label', `Concluir "${task.title}"`);
+        cb.addEventListener('change', () => toggleTask(task.id));
+
+        const open = document.createElement('button');
+        open.type = 'button';
+        open.className = 'sidebar-item-text';
+        open.textContent = task.title;
+        open.title = `${task.title} — abrir detalhes`;
+        open.addEventListener('click', () => openTaskDetails(task.id));
+
+        row.append(cb, open);
+        slot.appendChild(row);
+    });
+
+    if (pending.length > SIDEBAR_MAX) {
+        const more = document.createElement('a');
+        more.className = 'sidebar-more';
+        more.href = '#/';
+        more.textContent = `+${pending.length - SIDEBAR_MAX} na página Hoje`;
+        slot.appendChild(more);
+    }
+}
 
 // O modal fica no <body> (fora do grid) para não herdar transformações/ocultação do card
 const modalHtml = `
@@ -128,7 +178,7 @@ function renderTasks() {
         left.className = 'flex-grow-1 me-2 min-w-0';
 
         const topRow = document.createElement('div');
-        topRow.className = 'd-flex align-items-center';
+        topRow.className = 'd-flex align-items-center task-row-top';
 
         const cb = document.createElement('input');
         cb.type = 'checkbox'; cb.className = 'form-check-input me-2 mt-0 shadow-none flex-shrink-0';
@@ -190,6 +240,8 @@ function renderTasks() {
         li.appendChild(actions);
         (task.done ? doneList : todoList).appendChild(li);
     });
+
+    renderSidebarTasks();
 }
 
 function enterEditMode(li, task) {
@@ -422,10 +474,15 @@ export default {
     name: 'Tarefas Diárias',
     icon: 'bi-check2-square',
     category: 'contexto',
-    width: 'half',
-    header: 'bg-primary text-white',
+    placement: 'home',
     bodyClass: 'd-flex flex-column',
     fixed: true,
+    sidebar: {
+        position: 'top',
+        title: 'Hoje',
+        href: '#/',
+        render(ui) { sidebarUi = ui; renderSidebarTasks(); },
+    },
     storageKeys: [KEY],
     template,
     actions: { add: addTask },

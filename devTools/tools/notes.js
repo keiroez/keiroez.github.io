@@ -3,7 +3,7 @@ import { $ } from '../js/core/dom.js';
 const KEY = 'dev_notes';
 
 const template = `
-    <textarea id="scratchpad" class="form-control h-100 form-control-sm" style="resize: none;"
+    <textarea id="scratchpad" class="form-control form-control-sm editor-mid"
         placeholder="Rascunhos temporários salvos automaticamente..." aria-label="Notas rápidas"></textarea>`;
 
 export default {
@@ -11,8 +11,7 @@ export default {
     name: 'Notas Rápidas',
     icon: 'bi-sticky',
     category: 'contexto',
-    width: 'quarter',
-    header: 'bg-warning text-dark',
+    placement: 'home',
     bodyClass: 'd-flex flex-column',
     storageKeys: [KEY],
     template,

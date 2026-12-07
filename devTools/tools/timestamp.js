@@ -2,7 +2,8 @@ import { $, toDatetimeLocal } from '../js/core/dom.js';
 import { relativeTime } from '../js/shared/time.js';
 
 const template = `
-    <div>
+    <div class="row g-3">
+    <div class="col-md-6">
         <label class="form-label fw-semibold small mb-1 d-flex align-items-center gap-2" for="ts-epoch-input">
             Epoch / ISO → Data
             <span id="ts-epoch-unit" class="badge bg-secondary ts-unit d-none"></span>
@@ -10,20 +11,20 @@ const template = `
         <div class="input-group input-group-sm mb-2">
             <input type="text" id="ts-epoch-input" class="form-control font-monospace" autocomplete="off" spellcheck="false"
                 placeholder="s, ms, µs, ns, ISO 8601 ou dd/mm/aaaa" data-enter="epochToDate">
-            <button type="button" class="btn btn-success" data-action="epochToDate">Converter</button>
+            <button type="button" class="btn btn-accent" data-action="epochToDate">Converter</button>
         </div>
-        <div class="ts-result" id="ts-epoch-result">—</div>
+        <div class="ts-result mono-box" id="ts-epoch-result">—</div>
     </div>
-    <hr class="my-0">
-    <div>
+    <div class="col-md-6">
         <label class="form-label fw-semibold small mb-1" for="ts-date-input">Data → Epoch</label>
         <div class="input-group input-group-sm mb-2">
             <input type="datetime-local" id="ts-date-input" class="form-control">
-            <button type="button" class="btn btn-success" data-action="dateToEpoch">Converter</button>
+            <button type="button" class="btn btn-accent" data-action="dateToEpoch">Converter</button>
         </div>
-        <div class="ts-result" id="ts-date-result">—</div>
+        <div class="ts-result mono-box" id="ts-date-result">—</div>
     </div>
-    <button type="button" class="btn btn-sm btn-outline-secondary mt-auto" data-action="now">
+    </div>
+    <button type="button" class="btn btn-sm btn-outline-secondary align-self-start" data-action="now">
         <i class="bi bi-lightning-fill me-1" aria-hidden="true"></i>Usar agora
     </button>`;
 
@@ -155,8 +156,6 @@ export default {
     name: 'Timestamp (Epoch)',
     icon: 'bi-clock-history',
     category: 'decodificar',
-    width: 'quarter',
-    header: 'bg-success text-white',
     bodyClass: 'd-flex flex-column gap-3',
     template,
     actions: { epochToDate, dateToEpoch, now: tsNow },

@@ -2,14 +2,18 @@ import { $ } from '../js/core/dom.js';
 import { describeJsonError } from '../js/shared/json.js';
 
 const template = `
-    <textarea id="json-input" class="form-control form-control-sm flex-grow-1 font-monospace mb-2" rows="6"
-        placeholder="Cole seu JSON cru aqui..." aria-label="JSON de entrada"></textarea>
-    <div id="json-error" class="alert alert-danger py-1 px-2 mb-2 small d-none"></div>
-    <div class="btn-group w-100">
-        <button type="button" data-action="format" class="btn btn-sm btn-outline-success" title="Formatar (Ctrl+Enter)">Beautify</button>
+    <div class="d-flex gap-2 flex-wrap">
+        <button type="button" data-action="format" class="btn btn-sm btn-accent" title="Formatar (Ctrl+Enter)">
+            <i class="bi bi-text-indent-left me-1" aria-hidden="true"></i>Beautify
+        </button>
         <button type="button" data-action="minify" class="btn btn-sm btn-outline-secondary">Minify</button>
-        <button type="button" data-action="clear" class="btn btn-sm btn-outline-danger">Limpar</button>
-    </div>`;
+        <button type="button" data-action="clear" class="btn btn-sm btn-outline-secondary ms-auto">
+            <i class="bi bi-x-lg me-1" aria-hidden="true"></i>Limpar
+        </button>
+    </div>
+    <div id="json-error" class="alert alert-danger py-1 px-2 mb-0 small d-none"></div>
+    <textarea id="json-input" class="form-control form-control-sm editor editor-tall" spellcheck="false"
+        placeholder="Cole seu JSON cru aqui... (Ctrl+Enter formata)" aria-label="JSON de entrada"></textarea>`;
 
 function runJsonTransform(transform) {
     const el = $('json-input');
@@ -41,9 +45,6 @@ export default {
     name: 'Formatador JSON',
     icon: 'bi-braces',
     category: 'formatar',
-    width: 'quarter',
-    header: 'bg-dark text-white',
-    bodyClass: 'd-flex flex-column',
     template,
     actions: { format: formatJSON, minify: minifyJSON, clear: clearJSON },
     init() {
