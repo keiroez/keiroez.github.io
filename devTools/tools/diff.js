@@ -8,12 +8,12 @@ const template = `
     <div class="row g-2">
         <div class="col-md-6">
             <label class="form-label small fw-semibold mb-1" for="diff-left">Original</label>
-            <textarea id="diff-left" class="form-control form-control-sm font-monospace" rows="5"
+            <textarea id="diff-left" class="form-control form-control-sm editor editor-mid" spellcheck="false"
                 placeholder="Cole aqui o texto/JSON original..."></textarea>
         </div>
         <div class="col-md-6">
             <label class="form-label small fw-semibold mb-1" for="diff-right">Modificado</label>
-            <textarea id="diff-right" class="form-control form-control-sm font-monospace" rows="5"
+            <textarea id="diff-right" class="form-control form-control-sm editor editor-mid" spellcheck="false"
                 placeholder="Cole aqui a versão para comparar..."></textarea>
         </div>
     </div>
@@ -34,7 +34,7 @@ const template = `
     </div>
 
     <div class="d-flex gap-2 align-items-center flex-wrap">
-        <button type="button" data-action="run" class="btn btn-sm btn-diff">
+        <button type="button" data-action="run" class="btn btn-sm btn-accent">
             <i class="bi bi-arrow-left-right me-1" aria-hidden="true"></i>Comparar
         </button>
         <button type="button" data-action="formatJson" class="btn btn-sm btn-outline-success" title="Formata os dois lados como JSON antes de comparar">
@@ -52,7 +52,7 @@ const template = `
 
     <div id="diff-status" class="small"></div>
 
-    <div id="diff-output" class="diff-out d-none"></div>`;
+    <div id="diff-output" class="diff-out mono-box d-none"></div>`;
 
 function splitDiffLines(text) {
     return text.replace(/\r\n?/g, '\n').split('\n');
@@ -264,8 +264,6 @@ export default {
     name: 'Diff de Texto / JSON',
     icon: 'bi-file-diff',
     category: 'formatar',
-    width: 'half',
-    header: 'bg-diff',
     template,
     actions: { run: runDiff, formatJson: formatDiffJson, swap: swapDiffSides, clear: clearDiff },
 };

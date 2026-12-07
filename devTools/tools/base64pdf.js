@@ -3,11 +3,11 @@ import { $, dateStamp } from '../js/core/dom.js';
 let b64PdfUrl = null;
 
 const template = `
-    <textarea id="b64-input" class="form-control form-control-sm font-monospace" rows="5" aria-label="Base64 do PDF"
+    <textarea id="b64-input" class="form-control form-control-sm editor" rows="6" spellcheck="false" aria-label="Base64 do PDF"
         placeholder="Cole aqui o Base64 do PDF...&#10;Aceita com ou sem prefixo: data:application/pdf;base64,..."></textarea>
 
     <div class="d-flex gap-2 align-items-center flex-wrap">
-        <button type="button" data-action="convert" class="btn btn-sm btn-pdf">
+        <button type="button" data-action="convert" class="btn btn-sm btn-accent">
             <i class="bi bi-arrow-repeat me-1" aria-hidden="true"></i>Converter
         </button>
         <button type="button" data-action="clear" class="btn btn-sm btn-outline-secondary">
@@ -84,8 +84,7 @@ export default {
     name: 'Base64 → PDF',
     icon: 'bi-filetype-pdf',
     category: 'decodificar',
-    width: 'half',
-    header: 'bg-pdf',
+    info: 'Conversão 100% local: o PDF é montado no navegador e nada é enviado.',
     template,
     actions: { convert: convertBase64toPdf, clear: clearBase64 },
 };

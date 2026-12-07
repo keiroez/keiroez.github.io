@@ -1,8 +1,8 @@
 import { $, copyWithFeedback, pad2 } from '../js/core/dom.js';
 
 const template = `
-    <div class="d-flex gap-2 align-items-center flex-wrap">
-        <button type="button" data-action="generate" class="btn btn-sm btn-fake">
+    <div class="d-flex gap-2 align-items-center flex-wrap fake-validate">
+        <button type="button" data-action="generate" class="btn btn-sm btn-accent">
             <i class="bi bi-shuffle me-1" aria-hidden="true"></i>Gerar tudo
         </button>
         <div class="form-check form-switch ms-auto">
@@ -18,14 +18,9 @@ const template = `
     <label class="form-label small fw-semibold mb-1" for="fake-validate-input">
         <i class="bi bi-patch-check me-1" aria-hidden="true"></i>Validar CPF / CNPJ
     </label>
-    <input type="text" id="fake-validate-input" class="form-control form-control-sm font-monospace"
+    <input type="text" id="fake-validate-input" class="form-control form-control-sm font-monospace fake-validate"
         placeholder="CPF, CNPJ numérico ou alfanumérico...">
-    <div id="fake-validate-result" class="small">&nbsp;</div>
-
-    <div class="alert alert-warning py-1 px-2 mb-0 small mt-auto">
-        <i class="bi bi-exclamation-triangle-fill me-1" aria-hidden="true"></i>
-        Dados fictícios para <strong>testes</strong>. Números válidos no dígito verificador, mas sem vínculo com pessoas ou empresas reais.
-    </div>`;
+    <div id="fake-validate-result" class="small">&nbsp;</div>`;
 
 const FAKE_FIRST = ['Ana','Bruno','Carla','Diego','Eduarda','Felipe','Gabriela','Henrique','Isabela','João',
                     'Larissa','Marcelo','Natália','Otávio','Paula','Rafael','Sabrina','Thiago','Vanessa','William'];
@@ -231,8 +226,7 @@ export default {
     name: 'Gerador de Dados (BR)',
     icon: 'bi-person-vcard',
     category: 'gerar',
-    width: 'third',
-    header: 'bg-fake',
+    info: 'Dados fictícios para testes: números válidos no dígito verificador, mas sem vínculo com pessoas ou empresas reais.',
     template,
     actions: { generate: () => generateFakeData() },
     init() {

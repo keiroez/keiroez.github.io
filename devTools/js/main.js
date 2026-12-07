@@ -1,16 +1,18 @@
 // Ponto de entrada (módulo ES). Módulos rodam depois do parse do HTML: o DOM já existe.
-import { TOOLS } from './registry.js';
+import { TOOLS, CATEGORIES } from './registry.js';
 import { applyTheme, currentTheme, toggleTheme } from './core/theme.js';
-import { mountDashboard } from './core/dashboard.js';
+import { mountWorkbench } from './core/workbench.js';
 import { exportBackup, importBackup, resetApp } from './core/backup.js';
 
-applyTheme(currentTheme());
+// A ordem dos cards deixou de existir com o layout workbench
+localStorage.removeItem('card_order');
 
-mountDashboard({
-    grid: document.getElementById('dashboard-grid'),
-    menu: document.getElementById('module-menu'),
-    tools: TOOLS,
-});
+applyTheme(currentTheme());
+mountWorkbench({ tools: TOOLS, categories: CATEGORIES });
+
+// Data por extenso no título da página "Hoje"
+const today = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
+document.getElementById('home-date').textContent = today;
 
 // ── NAVBAR ────────────────────────────────────────────────────────
 const importInput = document.getElementById('import-file');

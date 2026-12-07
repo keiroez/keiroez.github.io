@@ -7,7 +7,7 @@ const BODY_METHODS = ['POST', 'PUT', 'PATCH'];
 const template = `
     <!-- Linha: Method + URL + Run -->
     <div class="input-group">
-        <select id="api-method" class="form-select form-select-sm" style="max-width: 105px;" aria-label="Método HTTP">
+        <select id="api-method" class="form-select form-select-sm api-method" aria-label="Método HTTP">
             <option>GET</option>
             <option>POST</option>
             <option>PUT</option>
@@ -16,7 +16,7 @@ const template = `
         </select>
         <input type="url" id="api-url" class="form-control form-control-sm font-monospace"
             placeholder="https://api.exemplo.com/endpoint" aria-label="URL da requisição" data-enter="run">
-        <button type="button" class="btn btn-info btn-sm" id="api-run-btn" data-action="run" title="Executar (Enter)" aria-label="Executar requisição">
+        <button type="button" class="btn btn-accent btn-sm" id="api-run-btn" data-action="run" title="Executar (Enter)" aria-label="Executar requisição">
             <i class="bi bi-play-fill" aria-hidden="true"></i>
         </button>
     </div>
@@ -55,14 +55,8 @@ const template = `
         </button>
     </div>
 
-    <!-- Aviso CORS -->
-    <div class="alert alert-warning py-1 px-2 mb-0 small">
-        <i class="bi bi-exclamation-triangle-fill me-1" aria-hidden="true"></i>
-        APIs sem CORS habilitado retornarão erro de rede. Use APIs públicas ou configure o servidor.
-    </div>
-
     <!-- Resposta -->
-    <div class="api-response-wrap">
+    <div class="api-response-wrap mono-box">
         <pre id="api-response" class="mb-0"><span class="text-muted fst-italic">// resposta aparece aqui</span></pre>
     </div>`;
 
@@ -132,7 +126,12 @@ async function runApiRequest() {
 
         copyBtn.style.removeProperty('display');
     } catch (err) {
-        pre.innerHTML = `<span class="text-danger">Erro de rede / CORS bloqueado:\n${err.message.replace(/</g, '&lt;')}</span>`;
+        pre.innerHTML = '<span class="text-danger"></span>';
+        pre.firstChild.textContent = `Erro de rede: ${err.message}\n\n` +
+            'A requisição sai direto do navegador. Causas comuns:\n' +
+            '• o servidor não envia os headers de CORS para esta origem;\n' +
+            '• URL http:// chamada a partir de uma página https:// (conteúdo misto);\n' +
+            '• servidor fora do ar, DNS ou certificado inválido.';
     }
 
     resetApiBtn();
@@ -145,8 +144,7 @@ export default {
     name: 'API Tester',
     icon: 'bi-send-fill',
     category: 'rede',
-    width: 'half',
-    header: 'bg-info text-dark',
+    info: 'As requisições saem direto do seu navegador: a API precisa permitir CORS para esta origem. Nada é enviado a servidores intermediários.',
     storageKeys: [KEY],
     template,
     actions: { run: runApiRequest, copy: copyApiResponse },

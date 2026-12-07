@@ -4,7 +4,7 @@ import { formatDuration } from '../js/shared/time.js';
 import { b64UrlDecode } from '../js/shared/encoding.js';
 
 const template = `
-    <textarea id="jwt-input" class="form-control form-control-sm font-monospace" rows="3" aria-label="Token JWT"
+    <textarea id="jwt-input" class="form-control form-control-sm editor" rows="4" spellcheck="false" aria-label="Token JWT"
         placeholder="Cole o token JWT aqui (eyJhbGciOi...)"></textarea>
 
     <div class="d-flex gap-2 align-items-center flex-wrap">
@@ -21,13 +21,15 @@ const template = `
     <div id="jwt-error" class="alert alert-danger py-1 px-2 mb-0 small d-none"></div>
 
     <div id="jwt-result" class="d-none d-flex flex-column gap-2">
-        <div>
-            <div class="jwt-label text-secondary mb-1">Header</div>
-            <div class="jwt-box"><pre id="jwt-header" class="jwt-pre"></pre></div>
-        </div>
-        <div>
-            <div class="jwt-label text-secondary mb-1">Payload</div>
-            <div class="jwt-box"><pre id="jwt-payload" class="jwt-pre"></pre></div>
+        <div class="row g-2">
+            <div class="col-lg-4">
+                <div class="jwt-label text-secondary mb-1">Header</div>
+                <div class="jwt-box mono-box"><pre id="jwt-header" class="jwt-pre"></pre></div>
+            </div>
+            <div class="col-lg-8">
+                <div class="jwt-label text-secondary mb-1">Payload</div>
+                <div class="jwt-box mono-box"><pre id="jwt-payload" class="jwt-pre"></pre></div>
+            </div>
         </div>
         <div id="jwt-claims-wrap" class="d-none">
             <div class="jwt-label text-secondary mb-1">Claims interpretadas</div>
@@ -35,14 +37,10 @@ const template = `
         </div>
         <div>
             <div class="jwt-label text-secondary mb-1">Assinatura</div>
-            <div class="jwt-box"><span id="jwt-signature" class="font-monospace jwt-sig text-muted"></span></div>
+            <div class="jwt-box mono-box"><span id="jwt-signature" class="font-monospace jwt-sig text-muted"></span></div>
         </div>
     </div>
-
-    <div class="alert alert-warning py-1 px-2 mb-0 small mt-auto">
-        <i class="bi bi-exclamation-triangle-fill me-1" aria-hidden="true"></i>
-        A assinatura <strong>não é verificada</strong> (exige a chave do servidor). Decodificação 100% local — o token não sai do navegador nem é salvo.
-    </div>`;
+`;
 
 const JWT_CLAIM_LABELS = {
     iss: 'Emissor (iss)', sub: 'Sujeito (sub)', aud: 'Audiência (aud)',
@@ -166,8 +164,7 @@ export default {
     name: 'Decodificador JWT',
     icon: 'bi-shield-lock-fill',
     category: 'decodificar',
-    width: 'half',
-    header: 'bg-jwt',
+    info: 'A assinatura não é verificada (exige a chave do servidor). Decodificação 100% local: o token não sai do navegador nem é salvo.',
     template,
     actions: { clear: clearJwt, copy: copyJwtPayload },
     init() {
