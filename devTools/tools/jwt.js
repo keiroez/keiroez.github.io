@@ -164,8 +164,10 @@ export default {
     name: 'Decodificador JWT',
     icon: 'bi-shield-lock-fill',
     category: 'decodificar',
+    keywords: 'token bearer auth',
     info: 'A assinatura não é verificada (exige a chave do servidor). Decodificação 100% local: o token não sai do navegador nem é salvo.',
     template,
+    shortcuts: { copy: '#jwt-copy-btn', clear: '[data-action="clear"]' },
     actions: { clear: clearJwt, copy: copyJwtPayload },
     init() {
         $('jwt-input').addEventListener('input', decodeJwt);

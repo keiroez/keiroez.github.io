@@ -84,7 +84,9 @@ export default {
     name: 'Base64 → PDF',
     icon: 'bi-filetype-pdf',
     category: 'decodificar',
+    keywords: 'arquivo documento',
     info: 'Conversão 100% local: o PDF é montado no navegador e nada é enviado.',
     template,
+    shortcuts: { run: '[data-action="convert"]', clear: '[data-action="clear"]' },
     actions: { convert: convertBase64toPdf, clear: clearBase64 },
 };

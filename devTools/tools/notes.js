@@ -11,6 +11,7 @@ export default {
     name: 'Notas Rápidas',
     icon: 'bi-sticky',
     category: 'contexto',
+    keywords: 'rascunho scratchpad',
     placement: 'home',
     bodyClass: 'd-flex flex-column',
     storageKeys: [KEY],

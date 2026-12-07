@@ -144,9 +144,11 @@ export default {
     name: 'API Tester',
     icon: 'bi-send-fill',
     category: 'rede',
+    keywords: 'http rest request curl fetch postman',
     info: 'As requisições saem direto do seu navegador: a API precisa permitir CORS para esta origem. Nada é enviado a servidores intermediários.',
     storageKeys: [KEY],
     template,
+    shortcuts: { run: '#api-run-btn', copy: '#api-copy-btn' },
     actions: { run: runApiRequest, copy: copyApiResponse },
     init() {
         const methodSel = $('api-method');

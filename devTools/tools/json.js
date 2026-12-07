@@ -45,13 +45,12 @@ export default {
     name: 'Formatador JSON',
     icon: 'bi-braces',
     category: 'formatar',
+    keywords: 'beautify minify pretty',
     template,
+    shortcuts: { run: '[data-action="format"]', copy: '#json-input', clear: '[data-action="clear"]' },
     actions: { format: formatJSON, minify: minifyJSON, clear: clearJSON },
     init() {
         const input = $('json-input');
         input.addEventListener('input', hideJsonError);
-        input.addEventListener('keydown', e => {
-            if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); formatJSON(); }
-        });
     },
 };
