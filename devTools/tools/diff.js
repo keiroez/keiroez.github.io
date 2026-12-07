@@ -266,6 +266,7 @@ export default {
     category: 'formatar',
     keywords: 'comparar diferenca',
     template,
+    persist: ['diff-left', 'diff-right', 'diff-opt-ws', 'diff-opt-case', 'diff-opt-sort'],
     shortcuts: { run: '[data-action="run"]', clear: '[data-action="clear"]' },
     actions: { run: runDiff, formatJson: formatDiffJson, swap: swapDiffSides, clear: clearDiff },
 };

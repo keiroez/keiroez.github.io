@@ -167,6 +167,7 @@ export default {
     keywords: 'token bearer auth',
     info: 'A assinatura não é verificada (exige a chave do servidor). Decodificação 100% local: o token não sai do navegador nem é salvo.',
     template,
+    ephemeral: 'Tokens não são salvos: o conteúdo some ao recarregar a página.',
     shortcuts: { copy: '#jwt-copy-btn', clear: '[data-action="clear"]' },
     actions: { clear: clearJwt, copy: copyJwtPayload },
     init() {

@@ -2,6 +2,7 @@ import { showToast } from './toast.js';
 import { dateStamp } from './dom.js';
 import { THEME_KEY } from './theme.js';
 import { hideKey } from './workbench.js';
+import { stateKey } from './persist.js';
 
 // Chaves cobertas pelo backup: as do app + as que cada ferramenta declara no registro
 export function backupKeys(tools) {
@@ -9,6 +10,7 @@ export function backupKeys(tools) {
         THEME_KEY,
         ...tools.flatMap(t => t.storageKeys || []),
         ...tools.filter(t => !t.fixed).map(t => hideKey(t.id)),
+        ...tools.filter(t => t.persist?.length).map(t => stateKey(t.id)),
     ];
 }
 
@@ -47,7 +49,7 @@ export function importBackup(file, tools) {
 }
 
 export function resetApp() {
-    if (!confirm('Resetar o dashboard?\n\nTodos os dados serão apagados:\n• Tarefas (e suas subtarefas)\n• Notas\n• Links rápidos\n• Ferramentas ocultas\n• Histórico da API\n\nO tema atual será mantido.')) return;
+    if (!confirm('Resetar o dashboard?\n\nTodos os dados serão apagados:\n• Tarefas (e suas subtarefas)\n• Notas\n• Links rápidos\n• Ferramentas ocultas\n• Conteúdo salvo nas ferramentas (JSON, Diff, Encoder)\n• Histórico da API\n\nO tema atual será mantido.')) return;
     const theme = localStorage.getItem(THEME_KEY);
     localStorage.clear();
     if (theme) localStorage.setItem(THEME_KEY, theme);

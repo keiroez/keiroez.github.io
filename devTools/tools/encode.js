@@ -142,6 +142,7 @@ export default {
     category: 'decodificar',
     keywords: 'url base64 html escape',
     template,
+    persist: ['encode-op', 'encode-input'],
     shortcuts: { run: '[data-mode="enc"]', copy: '#encode-copy-btn', clear: '[data-action="clear"]' },
     actions: {
         run: el => runEncode(el.dataset.mode),

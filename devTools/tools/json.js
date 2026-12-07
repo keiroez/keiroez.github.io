@@ -47,6 +47,7 @@ export default {
     category: 'formatar',
     keywords: 'beautify minify pretty',
     template,
+    persist: ['json-input'],
     shortcuts: { run: '[data-action="format"]', copy: '#json-input', clear: '[data-action="clear"]' },
     actions: { format: formatJSON, minify: minifyJSON, clear: clearJSON },
     init() {

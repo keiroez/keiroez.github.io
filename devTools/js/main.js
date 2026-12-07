@@ -4,6 +4,7 @@ import { applyTheme, currentTheme, toggleTheme } from './core/theme.js';
 import { mountWorkbench } from './core/workbench.js';
 import { initKeyboard } from './core/keyboard.js';
 import { watchAnnouncements } from './core/announce.js';
+import { initPersistence, clearToolState } from './core/persist.js';
 import { exportBackup, importBackup, resetApp } from './core/backup.js';
 
 // A ordem dos cards deixou de existir com o layout workbench
@@ -11,6 +12,7 @@ localStorage.removeItem('card_order');
 
 applyTheme(currentTheme());
 mountWorkbench({ tools: TOOLS, categories: CATEGORIES });
+initPersistence(TOOLS);
 initKeyboard(TOOLS);
 watchAnnouncements(document.getElementById('workspace'));
 
@@ -26,5 +28,6 @@ importInput.addEventListener('change', () => {
     importBackup(importInput.files[0], TOOLS);
     importInput.value = '';
 });
+document.getElementById('btn-clear-tools').addEventListener('click', () => clearToolState(TOOLS));
 document.getElementById('btn-reset').addEventListener('click', resetApp);
 document.getElementById('theme-toggle-btn').addEventListener('click', toggleTheme);
