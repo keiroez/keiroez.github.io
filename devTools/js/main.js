@@ -5,6 +5,7 @@ import { mountWorkbench } from './core/workbench.js';
 import { initKeyboard } from './core/keyboard.js';
 import { watchAnnouncements } from './core/announce.js';
 import { initPersistence, clearToolState } from './core/persist.js';
+import { registerOffline } from './core/offline.js';
 import { exportBackup, importBackup, resetApp } from './core/backup.js';
 
 // A ordem dos cards deixou de existir com o layout workbench
@@ -15,6 +16,7 @@ mountWorkbench({ tools: TOOLS, categories: CATEGORIES });
 initPersistence(TOOLS);
 initKeyboard(TOOLS);
 watchAnnouncements(document.getElementById('workspace'));
+registerOffline();
 
 // Data por extenso no título da página "Hoje"
 const today = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
