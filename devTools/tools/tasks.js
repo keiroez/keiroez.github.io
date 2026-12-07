@@ -474,6 +474,7 @@ export default {
     name: 'Tarefas Diárias',
     icon: 'bi-check2-square',
     category: 'contexto',
+    keywords: 'todo redmine',
     placement: 'home',
     bodyClass: 'd-flex flex-column',
     fixed: true,

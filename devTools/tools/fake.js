@@ -226,8 +226,10 @@ export default {
     name: 'Gerador de Dados (BR)',
     icon: 'bi-person-vcard',
     category: 'gerar',
+    keywords: 'cpf cnpj nome email mock',
     info: 'Dados fictícios para testes: números válidos no dígito verificador, mas sem vínculo com pessoas ou empresas reais.',
     template,
+    shortcuts: { run: '[data-action="generate"]' },
     actions: { generate: () => generateFakeData() },
     init() {
         // Alternar a máscara só reformata: os valores gerados continuam os mesmos

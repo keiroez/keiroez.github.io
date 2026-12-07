@@ -154,6 +154,23 @@ function buildVisibilityMenu(list, tools) {
 // Só o id da ferramenta vai na URL: nenhum dado digitado é refletido nela.
 const routeId = () => (location.hash.match(/^#\/([\w-]+)/) || [])[1] || '';
 
+let mountedTools = [];
+
+// Ferramenta da rota atual (null na página "Hoje")
+export function activeRouteTool() {
+    const tool = mountedTools.find(t => t.id === routeId());
+    return tool && placementOf(tool) === 'workbench' ? tool : null;
+}
+
+// Navega para uma rota e, depois que o roteador trocou a view e moveu o foco, roda `then`
+// (ex.: focar um campo). Se já estiver na rota, roda na hora.
+export function goTo(route, then) {
+    const target = route.replace(/^#?\/?/, '');
+    if (routeId() === target) { if (then) then(); else showRoute(mountedTools, { moveFocus: true }); return; }
+    if (then) window.addEventListener('hashchange', () => then(), { once: true });
+    location.hash = `#/${target}`;
+}
+
 function showRoute(tools, { moveFocus }) {
     const id = routeId();
     const tool = tools.find(t => t.id === id);
@@ -181,6 +198,7 @@ function showRoute(tools, { moveFocus }) {
 }
 
 export function mountWorkbench({ tools, categories }) {
+    mountedTools = tools;
     tools.forEach(tool => {
         const placement = placementOf(tool);
         let el;

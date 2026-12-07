@@ -140,7 +140,9 @@ export default {
     name: 'Encoder / Decoder',
     icon: 'bi-arrow-left-right',
     category: 'decodificar',
+    keywords: 'url base64 html escape',
     template,
+    shortcuts: { run: '[data-mode="enc"]', copy: '#encode-copy-btn', clear: '[data-action="clear"]' },
     actions: {
         run: el => runEncode(el.dataset.mode),
         clear: clearEncode,

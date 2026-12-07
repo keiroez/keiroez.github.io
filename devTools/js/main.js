@@ -2,6 +2,7 @@
 import { TOOLS, CATEGORIES } from './registry.js';
 import { applyTheme, currentTheme, toggleTheme } from './core/theme.js';
 import { mountWorkbench } from './core/workbench.js';
+import { initKeyboard } from './core/keyboard.js';
 import { exportBackup, importBackup, resetApp } from './core/backup.js';
 
 // A ordem dos cards deixou de existir com o layout workbench
@@ -9,6 +10,7 @@ localStorage.removeItem('card_order');
 
 applyTheme(currentTheme());
 mountWorkbench({ tools: TOOLS, categories: CATEGORIES });
+initKeyboard(TOOLS);
 
 // Data por extenso no título da página "Hoje"
 const today = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });

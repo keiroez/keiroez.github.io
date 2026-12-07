@@ -18,6 +18,9 @@
 //   template    string   HTML do corpo (sem handlers inline: a CSP bloqueia)
 //   actions?    object   { nome: (el, event) => … } ligadas a data-action / data-enter
 //   init?       (el) => void  chamado uma vez, depois que o painel entra no DOM
+//   shortcuts?  { run?, copy?, clear? } seletores CSS dentro da view para Ctrl+Enter,
+//                        Ctrl+Shift+C e Ctrl+Shift+Backspace (botão é clicado; campo é copiado)
+//   keywords?   string   termos extras para a busca da paleta (Ctrl+K)
 //   sidebar?    { position: 'top'|'bottom', title, href, render({ slot, badge }) }
 //                        bloco próprio na barra lateral (ex.: tarefas pendentes, links)
 // ─────────────────────────────────────────────────────────────────

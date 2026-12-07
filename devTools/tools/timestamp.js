@@ -156,8 +156,10 @@ export default {
     name: 'Timestamp (Epoch)',
     icon: 'bi-clock-history',
     category: 'decodificar',
+    keywords: 'epoch unix data hora',
     bodyClass: 'd-flex flex-column gap-3',
     template,
+    shortcuts: { run: '[data-action="dateToEpoch"]' },
     actions: { epochToDate, dateToEpoch, now: tsNow },
     init() {
         $('ts-epoch-input').addEventListener('input', epochToDate);

@@ -264,6 +264,8 @@ export default {
     name: 'Diff de Texto / JSON',
     icon: 'bi-file-diff',
     category: 'formatar',
+    keywords: 'comparar diferenca',
     template,
+    shortcuts: { run: '[data-action="run"]', clear: '[data-action="clear"]' },
     actions: { run: runDiff, formatJson: formatDiffJson, swap: swapDiffSides, clear: clearDiff },
 };
