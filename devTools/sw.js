@@ -11,7 +11,9 @@ const CACHE = 'devtools-v1';   // trocar o nome força rebaixar tudo e apaga o c
 const CDN = 'https://cdn.jsdelivr.net/';
 const SCOPE = new URL(self.registration.scope);
 const INDEX = new URL('index.html', SCOPE).href;
-const EXTRA = ['manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png'];
+const EXTRA = ['manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png',
+    // O Worker do Regex não é importado por nenhum módulo: sem esta linha ficaria fora do cache offline
+    'js/shared/regex-worker.js'];
 
 const attr = (tag, name) => (tag.match(new RegExp(`\\s${name}="([^"]*)"`)) || [])[1];
 

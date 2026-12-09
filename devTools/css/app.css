@@ -330,6 +330,13 @@ mark.diff-word { padding: 0; border-radius: 2px; color: inherit; }
 .fake-actions { white-space: nowrap; width: 1%; text-align: right; }
 .fake-validate { max-width: 720px; }
 
+/* ── UUID / ULID ──────────────────────────────────────────────── */
+.uuid-row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr); gap: 8px; max-width: 720px; }
+.uuid-output, .uuid-decode { max-width: 720px; }
+.uuid-output { resize: vertical; }
+.uuid-mono { font-family: var(--app-mono); word-break: break-all; }
+@media (max-width: 480px) { .uuid-row { grid-template-columns: 1fr 1fr; } .uuid-row > :first-child { grid-column: 1 / -1; } }
+
 /* ── Links ────────────────────────────────────────────────────── */
 .quick-link-item { padding: 6px 10px; }
 .quick-link-item a { font-size: 0.88rem; }
@@ -457,3 +464,50 @@ mark.diff-word { padding: 0; border-radius: 2px; color: inherit; }
 .tool-persist[data-kind="tooBig"] { color: var(--bs-warning-text-emphasis); }
 .tool-persist + .tool-info { margin-left: 0.25rem; }
 @media (max-width: 575.98px) { .tool-persist-label { display: none; } }
+
+/* ── Regex ────────────────────────────────────────────────────── */
+.regex-pattern-group { flex: 1 1 16rem; min-width: 0; width: auto; }
+.regex-flag { min-width: 2.2rem; }
+.regex-lib summary, .regex-explain summary { cursor: pointer; }
+.regex-highlight, .regex-preview {
+    font-size: 0.85rem; padding: 8px 10px; min-height: 36px; max-height: 40vh; overflow: auto;
+    white-space: pre-wrap; overflow-wrap: anywhere;
+}
+.regex-mark { color: inherit; padding: 0; border-radius: 2px; }
+.regex-mark-0 { background: color-mix(in srgb, var(--accent) 30%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 60%, transparent); }
+.regex-mark-1 { background: color-mix(in srgb, #f59e0b 35%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, #f59e0b 65%, transparent); }
+.regex-matches { font-size: 0.82rem; padding: 6px 10px; }
+.regex-matches code:not(.regex-group-none) { color: var(--bs-body-color); }
+.regex-match { padding: 4px 0; border-bottom: 1px solid var(--app-border); overflow-wrap: anywhere; }
+.regex-match:last-child { border-bottom: 0; }
+.regex-match-idx { font-weight: 700; }
+.regex-match-pos, .regex-group-none, .regex-empty-note { color: var(--app-muted); }
+.regex-groups { margin: 2px 0 0 1rem; }
+.regex-group-k { font-weight: 600; }
+.regex-explain-list { display: grid; grid-template-columns: max-content 1fr; column-gap: 12px; row-gap: 2px; }
+.regex-explain-list dt { font-weight: 600; white-space: pre; }
+.regex-explain-list dd { margin: 0; overflow-wrap: anywhere; }
+.regex-explain-list dd.regex-empty-note { grid-column: 1 / -1; }
+.regex-busy .regex-highlight, .regex-busy .regex-matches, .regex-busy .regex-preview { opacity: 0.45; }
+
+/* Verde de sucesso com contraste AA (só na ferramenta UUID; o .text-success global não muda) */
+.uuid-ok { color: #146c43; }                              /* 5.9:1 no claro */
+[data-bs-theme="dark"] .uuid-ok { color: #3fb950; }
+
+/* ── Cron ─────────────────────────────────────────────────────── */
+.cron-expr { font-size: 1rem; }
+.cron-parts { display: flex; flex-wrap: wrap; gap: 6px; }
+.cron-part { display: flex; flex-direction: column; align-items: center; min-width: 3.5rem; padding: 4px 8px; background: var(--app-inset); border: 1px solid var(--app-border); border-radius: 6px; }
+.cron-part code { color: var(--bs-body-color); font-size: 0.95rem; }
+.cron-part span { font-size: 0.68rem; color: var(--app-muted); }
+.cron-part-bad { border-color: var(--bs-danger); }
+.cron-part-bad code { color: #b02a37; }                            /* AA, igual ao .text-danger */
+[data-bs-theme="dark"] .cron-part-bad code { color: #f85149; }
+.cron-desc { padding: 10px 12px; border: 1px solid var(--app-border); border-left: 3px solid var(--accent); border-radius: 6px; }
+.cron-desc-text { font-size: 1.05rem; font-weight: 600; }
+.cron-builder summary { cursor: pointer; width: fit-content; }
+.cron-builder-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr)); gap: 8px; }
+.cron-runs { padding: 4px 0; font-size: 0.85rem; }
+.cron-run { display: flex; flex-wrap: wrap; column-gap: 10px; padding: 3px 10px; }
+.cron-run-n { flex: 0 0 2rem; text-align: right; color: var(--app-muted); }
+.cron-run-rel { font-size: 0.78rem; }
