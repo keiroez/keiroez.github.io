@@ -180,6 +180,7 @@ a.sidebar-heading-link[aria-current="page"] { color: var(--bs-body-color); }
 /* Especificidade acima de textarea.form-control-sm do Bootstrap, que fixa min-height */
 textarea.form-control.editor-tall { min-height: 55vh; }
 textarea.form-control.editor-mid  { min-height: 28vh; }
+textarea.form-control.editor-diff { min-height: 38vh; resize: vertical; }
 .scroll-60   { max-height: 60vh; overflow-y: auto; }
 
 /* ═══════════════════════════════════════════════════════════════
@@ -300,23 +301,26 @@ textarea.form-control.editor-mid  { min-height: 28vh; }
 .diff-add .diff-sign { color: #1a7f37; }
 .diff-del .diff-sign { color: #cf222e; }
 .diff-skip { background: #eef2f5; color: #6e7781; font-style: italic; padding: 1px 8px; }
-textarea.form-control.diff-editor { min-height: max(14rem, 28vh); resize: vertical; }
-.diff-key-input { width: 7rem; }
-.diff-chg { background: #fff8c5; }
-.diff-chg .diff-sign { color: #9a6700; }
-.diff-change .diff-sign { font-weight: 700; }
+/* Lado a lado: duas colunas alinhadas; linha vazia do outro lado fica hachurada */
+.diff-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.diff-cell { display: flex; align-items: flex-start; white-space: pre-wrap; word-break: break-word; min-width: 0; }
+.diff-cell:nth-child(odd of .diff-cell) { border-right: 1px solid var(--bs-border-color); }
+.diff-empty { background: repeating-linear-gradient(135deg, transparent 0 6px, rgba(0,0,0,0.035) 6px 12px); }
+/* Parte alterada dentro da linha */
+mark.diff-word { padding: 0; border-radius: 2px; color: inherit; }
+.diff-add mark.diff-word { background: #abf2bc; }
+.diff-del mark.diff-word { background: #ffcecb; }
+/* JSON por caminho */
+.diff-json { padding: 6px 8px; }
+.diff-change { padding: 1px 4px 1px 1.6em; text-indent: -1.2em; border-radius: 3px; word-break: break-all; }
+.diff-change .diff-sign { display: inline-block; width: 1.2em; text-indent: 0; font-weight: 700; }
+.diff-change-add { background: #e6ffec; } .diff-change-add .diff-sign { color: #1a7f37; }
+.diff-change-del { background: #ffebe9; } .diff-change-del .diff-sign { color: #cf222e; }
+.diff-change-mod { background: #fff8c5; } .diff-change-mod .diff-sign { color: #7d4e00; }
 .diff-path { font-weight: 600; }
-.diff-val { overflow-wrap: anywhere; }
-.diff-hl-add { background: #abf2bc; border-radius: 2px; }
-.diff-hl-del { background: #ffc1ba; border-radius: 2px; }
-/* Lado a lado: duas colunas iguais; abaixo de ~560px rola na horizontal em vez de espremer */
-.diff-split-out .diff-srow, .diff-split-out .diff-skip { min-width: 560px; }
-.diff-srow { display: grid; grid-template-columns: 1fr 1fr; }
-.diff-half { display: flex; align-items: flex-start; min-width: 0; white-space: pre-wrap; word-break: break-word; }
-.diff-half + .diff-half { border-left: 1px solid rgba(128,128,128,0.35); }
-.diff-half.diff-empty { background: rgba(128,128,128,0.08); }
-.diff-half.diff-add .diff-sign { color: #1a7f37; }
-.diff-half.diff-del .diff-sign { color: #cf222e; }
+.diff-from { color: #a40e26; }
+.diff-to { color: #116329; }
+.diff-key-input { width: 7rem; }
 
 /* ── Gerador BR ───────────────────────────────────────────────── */
 .fake-table { width: 100%; max-width: 720px; }
@@ -393,11 +397,18 @@ textarea.form-control.diff-editor { min-height: max(14rem, 28vh); resize: vertic
 [data-bs-theme="dark"] .diff-del { background: rgba(248,81,73,0.18); }
 [data-bs-theme="dark"] .diff-add .diff-sign { color: #7ee787; }
 [data-bs-theme="dark"] .diff-del .diff-sign { color: #ff7b72; }
-[data-bs-theme="dark"] .diff-skip { background: var(--app-surface); color: #6e7681; }
-[data-bs-theme="dark"] .diff-chg { background: rgba(210,153,34,0.18); }
-[data-bs-theme="dark"] .diff-chg .diff-sign { color: #e3b341; }
-[data-bs-theme="dark"] .diff-hl-add { background: rgba(46,160,67,0.45); }
-[data-bs-theme="dark"] .diff-hl-del { background: rgba(248,81,73,0.45); }
+[data-bs-theme="dark"] .diff-skip { background: var(--app-surface); color: #9da7b3; }
+[data-bs-theme="dark"] .diff-empty { background: repeating-linear-gradient(135deg, transparent 0 6px, rgba(255,255,255,0.04) 6px 12px); }
+[data-bs-theme="dark"] .diff-add mark.diff-word { background: rgba(46,160,67,0.45); }
+[data-bs-theme="dark"] .diff-del mark.diff-word { background: rgba(248,81,73,0.45); }
+[data-bs-theme="dark"] .diff-change-add { background: rgba(46,160,67,0.18); }
+[data-bs-theme="dark"] .diff-change-del { background: rgba(248,81,73,0.18); }
+[data-bs-theme="dark"] .diff-change-mod { background: rgba(187,128,9,0.2); }
+[data-bs-theme="dark"] .diff-change-add .diff-sign { color: #7ee787; }
+[data-bs-theme="dark"] .diff-change-del .diff-sign { color: #ff7b72; }
+[data-bs-theme="dark"] .diff-change-mod .diff-sign { color: #e3b341; }
+[data-bs-theme="dark"] .diff-from { color: #ffa198; }
+[data-bs-theme="dark"] .diff-to { color: #7ee787; }
 
 [data-bs-theme="dark"] ::-webkit-scrollbar { width: 8px; height: 8px; }
 [data-bs-theme="dark"] ::-webkit-scrollbar-track { background: #0d1117; }
@@ -436,7 +447,7 @@ textarea.form-control.diff-editor { min-height: max(14rem, 28vh); resize: vertic
    botões outline; sobre o fundo escuro elas ficam abaixo de 4.5:1. */
 .text-danger { color: #b02a37 !important; }                       /* 6.1:1 sobre as superfícies claras */
 [data-bs-theme="dark"] .text-danger { color: #f85149 !important; } /* 5.2:1 ou mais */
-[data-bs-theme="dark"] .btn-outline-secondary { --bs-btn-color: #a1a9b2; --bs-btn-border-color: #5c636a; }
+[data-bs-theme="dark"] .btn-outline-secondary { --bs-btn-color: #a1a9b2; --bs-btn-border-color: #5c636a; --bs-btn-active-bg: #5c636a; --bs-btn-active-border-color: #5c636a; }
 [data-bs-theme="dark"] .btn-outline-success   { --bs-btn-color: #3fb950; --bs-btn-border-color: #2ea043; }
 [data-bs-theme="dark"] .btn-outline-danger    { --bs-btn-color: #f85149; --bs-btn-border-color: #da3633; }
 
@@ -479,9 +490,9 @@ textarea.form-control.diff-editor { min-height: max(14rem, 28vh); resize: vertic
 .regex-explain-list dd.regex-empty-note { grid-column: 1 / -1; }
 .regex-busy .regex-highlight, .regex-busy .regex-matches, .regex-busy .regex-preview { opacity: 0.45; }
 
-/* Verde de sucesso com contraste AA (só nas ferramentas Diff e UUID; o .text-success global não muda) */
-.diff-ok, .uuid-ok { color: #146c43; }                              /* 5.9:1 no claro */
-[data-bs-theme="dark"] .diff-ok, [data-bs-theme="dark"] .uuid-ok { color: #3fb950; }
+/* Verde de sucesso com contraste AA (só na ferramenta UUID; o .text-success global não muda) */
+.uuid-ok { color: #146c43; }                              /* 5.9:1 no claro */
+[data-bs-theme="dark"] .uuid-ok { color: #3fb950; }
 
 /* ── Cron ─────────────────────────────────────────────────────── */
 .cron-expr { font-size: 1rem; }

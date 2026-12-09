@@ -1,59 +1,61 @@
-import { $ } from '../js/core/dom.js';
+// Diff de texto e JSON:
+//   Linhas: LCS por linha, visão unificada ou lado a lado, com a parte alterada destacada dentro da linha
+//   JSON por caminho: lista de mudanças ($.config.timeout: 30 → 60), sem ruído de ordem de chaves e formatação
+import { $, copyWithFeedback } from '../js/core/dom.js';
 import { describeJsonError, sortJsonKeys } from '../js/shared/json.js';
-import { diffJson, parseJsonSide, formatJsonValue } from '../js/shared/diff-semantic.js';
-import { inlineDiff } from '../js/shared/diff-inline.js';
+import { diffSeq, splitLines, pairChanges, inlineDiff, jsonDiff, jsonDiffText, previewValue } from '../js/shared/diff.js';
 
-const DIFF_CONTEXT = 3;        // linhas iguais mantidas ao redor de cada mudança
-const DIFF_CELL_LIMIT = 4e6;   // teto da matriz LCS (~16 MB) antes do modo simplificado
+const DIFF_CONTEXT = 3;   // linhas iguais mantidas ao redor de cada mudança
+
+const radio = (name, id, value, label, checked = false) => `
+    <input type="radio" class="btn-check" name="${name}" id="${id}" value="${value}" autocomplete="off"${checked ? ' checked' : ''}>
+    <label class="btn btn-outline-secondary" for="${id}">${label}</label>`;
 
 const template = `
     <div class="row g-2">
         <div class="col-md-6">
             <label class="form-label small fw-semibold mb-1" for="diff-left">Original</label>
-            <textarea id="diff-left" class="form-control form-control-sm editor diff-editor" spellcheck="false"
+            <textarea id="diff-left" class="form-control form-control-sm editor editor-diff" spellcheck="false"
                 placeholder="Cole aqui o texto/JSON original..."></textarea>
         </div>
         <div class="col-md-6">
             <label class="form-label small fw-semibold mb-1" for="diff-right">Modificado</label>
-            <textarea id="diff-right" class="form-control form-control-sm editor diff-editor" spellcheck="false"
+            <textarea id="diff-right" class="form-control form-control-sm editor editor-diff" spellcheck="false"
                 placeholder="Cole aqui a versão para comparar..."></textarea>
         </div>
     </div>
 
     <div class="d-flex gap-3 flex-wrap align-items-center small">
-        <div class="d-flex align-items-center gap-2">
-            <label class="fw-semibold" for="diff-mode">Modo</label>
-            <select id="diff-mode" class="form-select form-select-sm w-auto">
-                <option value="text">Texto (por linha)</option>
-                <option value="json">JSON (por caminho)</option>
-            </select>
+        <div class="btn-group btn-group-sm" role="group" aria-label="Modo de comparação">
+            ${radio('diff-mode', 'diff-mode-lines', 'lines', '<i class="bi bi-list-ol me-1" aria-hidden="true"></i>Linhas', true)}
+            ${radio('diff-mode', 'diff-mode-json', 'json', '<i class="bi bi-braces me-1" aria-hidden="true"></i>JSON por caminho')}
         </div>
-        <div class="d-flex align-items-center gap-2">
-            <label class="fw-semibold" for="diff-view">Visão</label>
-            <select id="diff-view" class="form-select form-select-sm w-auto" title="Vale para o modo Texto">
-                <option value="unified">Unificada</option>
-                <option value="split">Lado a lado</option>
-            </select>
+        <div class="btn-group btn-group-sm" role="group" aria-label="Visão do diff" id="diff-view-group">
+            ${radio('diff-view', 'diff-view-unified', 'unified', 'Unificado', true)}
+            ${radio('diff-view', 'diff-view-split', 'split', 'Lado a lado')}
         </div>
-        <div class="d-flex align-items-center gap-2">
-            <label class="fw-semibold" for="diff-array-key">Chave de array</label>
-            <input id="diff-array-key" type="text" class="form-control form-control-sm diff-key-input" placeholder="ex.: id" spellcheck="false" autocomplete="off"
-                title="Modo JSON: em arrays de objetos que têm esta chave, a ordem dos itens é ignorada (itens casados pelo valor da chave)">
-        </div>
-    </div>
 
-    <div class="d-flex gap-3 flex-wrap small">
-        <div class="form-check">
-            <input class="form-check-input" type="checkbox" id="diff-opt-ws">
-            <label class="form-check-label" for="diff-opt-ws" title="Modo Texto">Ignorar espaços</label>
+        <div class="d-flex gap-3 flex-wrap" id="diff-opts-lines">
+            <div class="form-check mb-0">
+                <input class="form-check-input" type="checkbox" id="diff-opt-ws">
+                <label class="form-check-label" for="diff-opt-ws">Ignorar espaços</label>
+            </div>
+            <div class="form-check mb-0">
+                <input class="form-check-input" type="checkbox" id="diff-opt-case">
+                <label class="form-check-label" for="diff-opt-case">Ignorar maiúsc./minúsc.</label>
+            </div>
+            <div class="form-check mb-0">
+                <input class="form-check-input" type="checkbox" id="diff-opt-sort" checked>
+                <label class="form-check-label" for="diff-opt-sort" title="Ao formatar, ordena as chaves do JSON alfabeticamente">Ordenar chaves (JSON)</label>
+            </div>
         </div>
-        <div class="form-check">
-            <input class="form-check-input" type="checkbox" id="diff-opt-case">
-            <label class="form-check-label" for="diff-opt-case" title="Modo Texto">Ignorar maiúsc./minúsc.</label>
-        </div>
-        <div class="form-check">
-            <input class="form-check-input" type="checkbox" id="diff-opt-sort" checked>
-            <label class="form-check-label" for="diff-opt-sort" title="Ao formatar, ordena as chaves do JSON alfabeticamente">Ordenar chaves (JSON)</label>
+        <div class="d-flex gap-2 flex-wrap align-items-center d-none" id="diff-opts-json">
+            <div class="form-check mb-0">
+                <input class="form-check-input" type="checkbox" id="diff-opt-keyed" checked>
+                <label class="form-check-label" for="diff-opt-keyed" title="Itens de arrays de objetos são casados pelo valor desta chave, em qualquer ordem">Casar itens de arrays pela chave</label>
+            </div>
+            <input type="text" id="diff-opt-key" class="form-control form-control-sm diff-key-input font-monospace" value="id" maxlength="40"
+                aria-label="Chave para casar itens de arrays" spellcheck="false" autocomplete="off">
         </div>
     </div>
 
@@ -61,406 +63,307 @@ const template = `
         <button type="button" data-action="run" class="btn btn-sm btn-accent">
             <i class="bi bi-arrow-left-right me-1" aria-hidden="true"></i>Comparar
         </button>
-        <button type="button" data-action="formatJson" class="btn btn-sm btn-outline-success" title="Formata os dois lados como JSON antes de comparar">
+        <button type="button" data-action="formatJson" class="btn btn-sm btn-outline-success" id="diff-format-btn" title="Formata os dois lados como JSON antes de comparar">
             <i class="bi bi-braces me-1" aria-hidden="true"></i>Formatar JSON
         </button>
         <button type="button" data-action="swap" class="btn btn-sm btn-outline-secondary" title="Trocar os lados" aria-label="Trocar os lados">
             <i class="bi bi-arrow-down-up" aria-hidden="true"></i>
         </button>
+        <button type="button" data-action="copy" id="diff-copy-btn" class="btn btn-sm btn-outline-secondary" hidden>
+            <i class="bi bi-clipboard" aria-hidden="true"></i> Copiar
+        </button>
         <button type="button" data-action="clear" class="btn btn-sm btn-outline-danger">
             <i class="bi bi-x-lg me-1" aria-hidden="true"></i>Limpar
         </button>
-        <span id="diff-add-badge" data-announce class="badge bg-success ms-auto" style="display:none!important"></span>
-        <span id="diff-chg-badge" data-announce class="badge bg-warning text-dark" style="display:none!important"></span>
-        <span id="diff-del-badge" data-announce class="badge bg-danger" style="display:none!important"></span>
+        <span class="ms-auto d-flex gap-1" id="diff-summary" data-announce></span>
     </div>
 
-    <div id="diff-status" data-announce="always" class="small"></div>
+    <div id="diff-status" data-announce class="small"></div>
 
-    <div id="diff-output" class="diff-out mono-box d-none"></div>`;
+    <div id="diff-output" class="diff-out mono-box" hidden></div>`;
 
-function splitDiffLines(text) {
-    return text.replace(/\r\n?/g, '\n').split('\n');
-}
+// ── ESTADO DA ÚLTIMA COMPARAÇÃO (para copiar) ─────────────────────
+let lastText = '';
 
-function diffNormalizer() {
-    const ignoreWs   = $('diff-opt-ws').checked;
+const mode = () => document.querySelector('input[name="diff-mode"]:checked')?.value || 'lines';
+const view = () => document.querySelector('input[name="diff-view"]:checked')?.value || 'unified';
+
+function normalizer() {
+    const ignoreWs = $('diff-opt-ws').checked;
     const ignoreCase = $('diff-opt-case').checked;
     return line => {
         let s = line;
-        if (ignoreWs)   s = s.replace(/\s+/g, ' ').trim();
+        if (ignoreWs) s = s.replace(/\s+/g, ' ').trim();
         if (ignoreCase) s = s.toLowerCase();
         return s;
     };
 }
 
-// LCS por linha, com corte de prefixo/sufixo comum para segurar o custo
-function diffLines(aKeys, bKeys) {
-    const ops = [];
-    const aLen = aKeys.length, bLen = bKeys.length;
-
-    let start = 0;
-    while (start < aLen && start < bLen && aKeys[start] === bKeys[start]) start++;
-
-    let aEnd = aLen, bEnd = bLen;
-    while (aEnd > start && bEnd > start && aKeys[aEnd - 1] === bKeys[bEnd - 1]) { aEnd--; bEnd--; }
-
-    for (let i = 0; i < start; i++) ops.push({ t: 'eq', a: i, b: i });
-
-    const m = aEnd - start, n = bEnd - start;
-    let simplified = false;
-
-    if (m === 0 || n === 0 || m * n > DIFF_CELL_LIMIT) {
-        simplified = m > 0 && n > 0;
-        for (let i = start; i < aEnd; i++) ops.push({ t: 'del', a: i });
-        for (let j = start; j < bEnd; j++) ops.push({ t: 'add', b: j });
-    } else {
-        const w  = n + 1;
-        const dp = new Uint32Array((m + 1) * w);
-        for (let i = m - 1; i >= 0; i--) {
-            for (let j = n - 1; j >= 0; j--) {
-                dp[i * w + j] = aKeys[start + i] === bKeys[start + j]
-                    ? dp[(i + 1) * w + j + 1] + 1
-                    : Math.max(dp[(i + 1) * w + j], dp[i * w + j + 1]);
-            }
-        }
-        let i = 0, j = 0;
-        while (i < m && j < n) {
-            if (aKeys[start + i] === bKeys[start + j]) { ops.push({ t: 'eq', a: start + i, b: start + j }); i++; j++; }
-            else if (dp[(i + 1) * w + j] >= dp[i * w + j + 1]) { ops.push({ t: 'del', a: start + i }); i++; }
-            else { ops.push({ t: 'add', b: start + j }); j++; }
-        }
-        while (i < m) { ops.push({ t: 'del', a: start + i }); i++; }
-        while (j < n) { ops.push({ t: 'add', b: start + j }); j++; }
-    }
-
-    for (let i = aEnd; i < aLen; i++) ops.push({ t: 'eq', a: i, b: bEnd + (i - aEnd) });
-
-    return { ops, simplified };
+// ── RESULTADO: RESUMO, STATUS, SAÍDA ──────────────────────────────
+function resetOutput() {
+    $('diff-status').replaceChildren();
+    $('diff-output').hidden = true;
+    $('diff-output').replaceChildren();
+    $('diff-summary').replaceChildren();
+    $('diff-copy-btn').hidden = true;
+    lastText = '';
 }
 
-function setBadge(id, text) {
-    const el = $(id);
-    if (text === null) { el.style.display = 'none'; return; }
-    el.textContent = text;
-    el.style.removeProperty('display');
+function setSummary(parts) {
+    $('diff-summary').replaceChildren(...parts.filter(([n]) => n).map(([n, sign, cls, label]) => {
+        const b = document.createElement('span');
+        b.className = `badge ${cls}`;
+        b.textContent = `${sign}${n}`;
+        b.title = `${n} ${label}`;
+        return b;
+    }));
 }
 
-function statusError(message) {
-    const statusEl = $('diff-status');
-    statusEl.innerHTML = '<span class="text-danger"><i class="bi bi-x-circle-fill me-1" aria-hidden="true"></i></span>';
-    statusEl.firstChild.appendChild(document.createTextNode(message));
-}
-
-function runDiff() {
-    const statusEl = $('diff-status');
-    const outEl    = $('diff-output');
-
-    statusEl.innerHTML = '';
-    outEl.classList.add('d-none');
-    outEl.innerHTML = '';
-    setBadge('diff-add-badge', null);
-    setBadge('diff-del-badge', null);
-    setBadge('diff-chg-badge', null);
-
-    if (!$('diff-left').value.trim() && !$('diff-right').value.trim()) {
-        statusEl.innerHTML = '<span class="text-muted fst-italic">Cole conteúdo nos dois lados para comparar.</span>';
-        return;
-    }
-
-    if ($('diff-mode').value === 'json') runJsonDiff();
-    else runTextDiff();
-}
-
-// ── Modo JSON: lista de mudanças por caminho ─────────────────────────────
-
-function runJsonDiff() {
-    const statusEl = $('diff-status');
-    const outEl    = $('diff-output');
-    const sides = [['diff-left', 'Original'], ['diff-right', 'Modificado']];
-    const values = [];
-
-    for (const [id, label] of sides) {
-        const raw = $(id).value.trim();
-        if (!raw) { statusError(`Lado "${label}" está vazio — no modo JSON os dois lados precisam de um JSON.`); return; }
-        const res = parseJsonSide(raw, label);
-        if (!res.ok) { statusError(res.message); return; }
-        values.push(res.value);
-    }
-
-    const changes = diffJson(values[0], values[1], { arrayKey: $('diff-array-key').value });
-    if (!changes.length) {
-        statusEl.innerHTML = '<span class="diff-ok"><i class="bi bi-check-circle-fill me-1" aria-hidden="true"></i>Sem diferenças — os JSONs são equivalentes (ordem das chaves e formatação são ignoradas).</span>';
-        return;
-    }
-
-    const count = op => changes.filter(c => c.op === op).length;
-    setBadge('diff-add-badge', `+${count('add')}`);
-    setBadge('diff-chg-badge', `~${count('chg')}`);
-    setBadge('diff-del-badge', `−${count('del')}`);
-
-    const frag = document.createDocumentFragment();
-    const span = (cls, text) => { const s = document.createElement('span'); s.className = cls; s.textContent = text; return s; };
-
-    for (const c of changes) {
-        const row = document.createElement('div');
-        const cls = c.op === 'add' ? 'diff-add' : c.op === 'del' ? 'diff-del' : 'diff-chg';
-        row.className = `diff-row diff-change ${cls}`;
-        const sign = span('diff-sign', c.op === 'add' ? '+' : c.op === 'del' ? '−' : '~');
-        const body = document.createElement('span');
-        body.className = 'diff-text';
-        body.appendChild(span('diff-path', c.path));
-        if (c.op === 'chg') {
-            body.append(': ', span('diff-val diff-hl-del', formatJsonValue(c.from)), ' → ', span('diff-val diff-hl-add', formatJsonValue(c.to)));
-        } else if (c.op === 'add') {
-            body.append(': ', span('diff-val', formatJsonValue(c.value)));
-        }
-        row.append(sign, body);
-        frag.appendChild(row);
-    }
-    outEl.classList.remove('diff-split-out');
-    outEl.appendChild(frag);
-    outEl.classList.remove('d-none');
-}
-
-// ── Modo Texto: por linha, unificado ou lado a lado ──────────────────────
-
-function runTextDiff() {
-    const leftRaw  = $('diff-left').value;
-    const rightRaw = $('diff-right').value;
-    const statusEl = $('diff-status');
-    const outEl    = $('diff-output');
-
-    // Lado vazio vira zero linhas (e não uma linha em branco), evitando ruído no diff
-    const aLines = leftRaw.trim()  ? splitDiffLines(leftRaw)  : [];
-    const bLines = rightRaw.trim() ? splitDiffLines(rightRaw) : [];
-    const norm   = diffNormalizer();
-    const { ops, simplified } = diffLines(aLines.map(norm), bLines.map(norm));
-
-    const added   = ops.filter(o => o.t === 'add').length;
-    const removed = ops.filter(o => o.t === 'del').length;
-
-    if (!added && !removed) {
-        statusEl.innerHTML = '<span class="diff-ok"><i class="bi bi-check-circle-fill me-1" aria-hidden="true"></i>Sem diferenças — os dois lados são idênticos.</span>';
-        return;
-    }
-
-    setBadge('diff-add-badge', `+${added}`);
-    setBadge('diff-del-badge', `−${removed}`);
-
-    if (simplified) {
-        statusEl.innerHTML = '<span class="text-warning"><i class="bi bi-exclamation-triangle-fill me-1" aria-hidden="true"></i>Conteúdo grande demais para alinhar linha a linha — exibindo remoções e inclusões em bloco.</span>';
-    }
-
-    const split = $('diff-view').value === 'split';
-    outEl.classList.toggle('diff-split-out', split);
-    renderDiff(ops, aLines, bLines, split);
-    outEl.classList.remove('d-none');
-}
-
-// Compara token a token respeitando as opções de ignorar espaços/caixa
-function tokenKey() {
-    const ignoreWs   = $('diff-opt-ws').checked;
-    const ignoreCase = $('diff-opt-case').checked;
-    return t => {
-        if (ignoreWs && /^\s+$/.test(t)) return ' ';
-        return ignoreCase ? t.toLowerCase() : t;
-    };
-}
-
-// Pareia remoções com inclusões do mesmo bloco de mudança (i-ésima com i-ésima) e calcula
-// o destaque intra-linha. Devolve os blocos para a visão lado a lado.
-function pairChanges(ops, aLines, bLines) {
-    const key = tokenKey();
-    const blocks = [];   // { start, end, dels: [op], adds: [op] } sobre índices de ops
-    for (let i = 0; i < ops.length;) {
-        if (ops[i].t === 'eq') { i++; continue; }
-        const block = { start: i, dels: [], adds: [] };
-        while (i < ops.length && ops[i].t !== 'eq') { (ops[i].t === 'del' ? block.dels : block.adds).push(ops[i]); i++; }
-        block.end = i;
-        const n = Math.min(block.dels.length, block.adds.length);
-        for (let k = 0; k < n; k++) {
-            const d = block.dels[k], a = block.adds[k];
-            const res = inlineDiff(aLines[d.a], bLines[a.b], key);
-            // Sem nenhum trecho em comum, destacar a linha toda não informa nada
-            const hasCommon = res.a.some(s => !s.changed && s.text.trim());
-            if (hasCommon) { d.segs = res.a; a.segs = res.b; }
-        }
-        blocks.push(block);
-    }
-    return blocks;
-}
-
-function fillText(el, text, segs, hlClass) {
-    if (!segs) { el.textContent = text; return; }
-    for (const seg of segs) {
-        if (seg.changed) {
-            const mark = document.createElement('span');
-            mark.className = hlClass;
-            mark.textContent = seg.text;
-            el.appendChild(mark);
-        } else {
-            el.appendChild(document.createTextNode(seg.text));
-        }
+function setStatus(kind, text, action) {
+    const icon = { ok: 'bi-check-circle-fill text-success', warn: 'bi-exclamation-triangle-fill text-warning', error: 'bi-x-circle-fill text-danger', hint: 'bi-lightbulb text-body-secondary' }[kind];
+    const el = $('diff-status');
+    const span = document.createElement('span');
+    span.className = kind === 'error' ? 'text-danger' : kind === 'ok' ? 'text-success' : '';
+    span.innerHTML = `<i class="bi ${icon} me-1" aria-hidden="true"></i>`;
+    span.append(text);
+    el.replaceChildren(span);
+    if (action) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'btn btn-link btn-sm p-0 ms-2 align-baseline';
+        btn.textContent = action.label;
+        btn.addEventListener('click', action.run);
+        el.append(btn);
     }
 }
 
-function cell(cls, text) {
-    const s = document.createElement('span');
-    s.className = cls;
-    if (text !== undefined) s.textContent = text;
-    return s;
-}
-
-function renderDiff(ops, aLines, bLines, split) {
-    const outEl  = $('diff-output');
-    const frag   = document.createDocumentFragment();
-    const blocks = pairChanges(ops, aLines, bLines);
-
-    // Itens de exibição: unificada = uma op por linha; lado a lado = esquerda/direita lado a lado
-    let items;
-    if (!split) {
-        items = ops.map(op => ({ eq: op.t === 'eq', op }));
-    } else {
-        items = [];
-        let cursor = 0;
-        const pushEq = upTo => { for (; cursor < upTo; cursor++) items.push({ eq: true, l: ops[cursor], r: ops[cursor] }); };
-        for (const b of blocks) {
-            pushEq(b.start);
-            const rows = Math.max(b.dels.length, b.adds.length);
-            for (let k = 0; k < rows; k++) items.push({ eq: false, l: b.dels[k], r: b.adds[k] });
-            cursor = b.end;
-        }
-        pushEq(ops.length);
-    }
-
-    // Marca quais itens iguais ficam visíveis (contexto ao redor das mudanças)
+// Mantém só as linhas iguais próximas de alguma mudança; o resto vira "⋯ N linhas sem alteração"
+function withContext(items, isEq, render, out, columns = 1) {
     const keep = new Array(items.length).fill(false);
     items.forEach((it, idx) => {
-        if (it.eq) return;
-        const from = Math.max(0, idx - DIFF_CONTEXT);
-        const to   = Math.min(items.length - 1, idx + DIFF_CONTEXT);
-        for (let k = from; k <= to; k++) keep[k] = true;
+        if (isEq(it)) return;
+        for (let k = Math.max(0, idx - DIFF_CONTEXT); k <= Math.min(items.length - 1, idx + DIFF_CONTEXT); k++) keep[k] = true;
     });
-
-    const makeUnifiedRow = ({ op }) => {
-        const row = document.createElement('div');
-        row.className = 'diff-row' + (op.t === 'add' ? ' diff-add' : op.t === 'del' ? ' diff-del' : '');
-        const text = cell('diff-text');
-        if (op.t === 'add') fillText(text, bLines[op.b], op.segs, 'diff-hl-add');
-        else fillText(text, aLines[op.a], op.segs, 'diff-hl-del');
-        row.append(
-            cell('diff-ln', op.a !== undefined ? op.a + 1 : ''),
-            cell('diff-ln', op.b !== undefined ? op.b + 1 : ''),
-            cell('diff-sign', op.t === 'add' ? '+' : op.t === 'del' ? '−' : ' '),
-            text,
-        );
-        return row;
-    };
-
-    const makeHalf = (op, side) => {
-        const half = document.createElement('div');
-        half.className = 'diff-half' + (!op ? ' diff-empty' : op.t === 'add' ? ' diff-add' : op.t === 'del' ? ' diff-del' : '');
-        if (!op) { half.append(cell('diff-ln'), cell('diff-sign'), cell('diff-text')); return half; }
-        const text = cell('diff-text');
-        if (side === 'l') fillText(text, aLines[op.a], op.t === 'del' ? op.segs : null, 'diff-hl-del');
-        else fillText(text, bLines[op.b], op.t === 'add' ? op.segs : null, 'diff-hl-add');
-        half.append(
-            cell('diff-ln', (side === 'l' ? op.a : op.b) + 1),
-            cell('diff-sign', op.t === 'add' ? '+' : op.t === 'del' ? '−' : ' '),
-            text,
-        );
-        return half;
-    };
-
-    const makeSplitRow = ({ l, r }) => {
-        const row = document.createElement('div');
-        row.className = 'diff-srow';
-        row.append(makeHalf(l, 'l'), makeHalf(r, 'r'));
-        return row;
-    };
-
     let skipped = 0;
-    const flushSkip = () => {
+    const flush = () => {
         if (!skipped) return;
         const el = document.createElement('div');
         el.className = 'diff-skip';
+        if (columns > 1) el.style.gridColumn = `1 / span ${columns}`;
         el.textContent = `⋯ ${skipped} linha${skipped > 1 ? 's' : ''} sem alteração`;
-        frag.appendChild(el);
+        out.append(el);
         skipped = 0;
     };
-
     items.forEach((it, idx) => {
-        if (it.eq && !keep[idx]) { skipped++; return; }
-        flushSkip();
-        frag.appendChild(split ? makeSplitRow(it) : makeUnifiedRow(it));
+        if (isEq(it) && !keep[idx]) { skipped++; return; }
+        flush();
+        out.append(...[render(it)].flat());
     });
-    flushSkip();
-
-    outEl.appendChild(frag);
+    flush();
 }
 
-// Reexecuta sempre que já há resultado ou mensagem (inclusive "Sem diferenças" e erros)
-function rerunIfShowing() {
-    if (!$('diff-output').classList.contains('d-none') || $('diff-status').textContent.trim()) runDiff();
+// Texto da linha, com a parte alterada em <mark> quando houver
+function textCell(text, segments, cls = 'diff-text') {
+    const el = document.createElement('span');
+    el.className = cls;
+    if (!segments) { el.textContent = text; return el; }
+    for (const seg of segments) {
+        if (seg.changed) {
+            const mark = document.createElement('mark');
+            mark.className = 'diff-word';
+            mark.textContent = seg.text;
+            el.append(mark);
+        } else el.append(seg.text);
+    }
+    return el;
+}
+
+function lnCell(n) {
+    const el = document.createElement('span');
+    el.className = 'diff-ln';
+    el.textContent = n === undefined ? '' : n + 1;
+    return el;
+}
+
+// ── MODO LINHAS ───────────────────────────────────────────────────
+function runLines(leftRaw, rightRaw) {
+    // Lado vazio vira zero linhas (e não uma linha em branco), evitando ruído no diff
+    const aLines = leftRaw.trim() ? splitLines(leftRaw) : [];
+    const bLines = rightRaw.trim() ? splitLines(rightRaw) : [];
+    const norm = normalizer();
+    const { ops, simplified } = diffSeq(aLines.map(norm), bLines.map(norm));
+
+    const added = ops.filter(o => o.t === 'add').length;
+    const removed = ops.filter(o => o.t === 'del').length;
+    if (!added && !removed) { setStatus('ok', 'Sem diferenças: os dois lados são idênticos.'); return; }
+
+    // Destaque intra-linha: pares removido/incluído do mesmo bloco que são parecidos
+    const segA = new Map(), segB = new Map();
+    const rows = pairChanges(ops, (a, b) => {
+        const inline = inlineDiff(aLines[a], bLines[b]);
+        if (inline) { segA.set(a, inline.left); segB.set(b, inline.right); }
+        return !!inline;
+    });
+    const modified = rows.filter(r => r.t === 'mod').length;
+    // Segmentos de tentativas que não viraram par não valem
+    const paired = new Set(rows.filter(r => r.t === 'mod').flatMap(r => [`a${r.a}`, `b${r.b}`]));
+    for (const k of segA.keys()) if (!paired.has(`a${k}`)) segA.delete(k);
+    for (const k of segB.keys()) if (!paired.has(`b${k}`)) segB.delete(k);
+
+    setSummary([[added, '+', 'text-bg-success', 'linhas incluídas'], [removed, '−', 'text-bg-danger', 'linhas removidas']]);
+    if (simplified) setStatus('warn', 'Conteúdo grande demais para alinhar linha a linha: exibindo remoções e inclusões em bloco.');
+    else if (bothJson(leftRaw, rightRaw)) {
+        setStatus('hint', 'Os dois lados são JSON: o modo por caminho ignora a ordem das chaves e a formatação.',
+            { label: 'Comparar por caminho', run: () => { $('diff-mode-json').checked = true; onModeChange(); runDiff(); } });
+    }
+
+    const out = $('diff-output');
+    out.className = `diff-out mono-box ${view() === 'split' ? 'diff-split' : 'diff-unified'}`;
+    out.setAttribute('aria-label', `Diferenças ${view() === 'split' ? 'lado a lado' : 'unificadas'}: ${added} incluídas, ${removed} removidas, ${modified} com destaque da parte alterada`);
+
+    if (view() === 'split') {
+        withContext(rows, r => r.t === 'eq', r => {
+            const leftCls = r.t === 'del' || r.t === 'mod' ? ' diff-del' : r.t === 'add' ? ' diff-empty' : '';
+            const rightCls = r.t === 'add' || r.t === 'mod' ? ' diff-add' : r.t === 'del' ? ' diff-empty' : '';
+            const a = document.createElement('div');
+            a.className = `diff-cell${leftCls}`;
+            a.append(lnCell(r.a), textCell(r.a === undefined ? '' : aLines[r.a], segA.get(r.a)));
+            const b = document.createElement('div');
+            b.className = `diff-cell${rightCls}`;
+            b.append(lnCell(r.b), textCell(r.b === undefined ? '' : bLines[r.b], segB.get(r.b)));
+            if (r.a === undefined) a.setAttribute('aria-hidden', 'true');
+            if (r.b === undefined) b.setAttribute('aria-hidden', 'true');
+            return [a, b];
+        }, out, 2);
+    } else {
+        withContext(ops, o => o.t === 'eq', o => {
+            const row = document.createElement('div');
+            row.className = 'diff-row' + (o.t === 'add' ? ' diff-add' : o.t === 'del' ? ' diff-del' : '');
+            const sign = document.createElement('span');
+            sign.className = 'diff-sign';
+            sign.textContent = o.t === 'add' ? '+' : o.t === 'del' ? '−' : ' ';
+            const text = o.t === 'add' ? textCell(bLines[o.b], segB.get(o.b)) : textCell(aLines[o.a], o.t === 'del' ? segA.get(o.a) : null);
+            row.append(lnCell(o.a), lnCell(o.b), sign, text);
+            return row;
+        }, out);
+    }
+
+    lastText = ops.map(o => o.t === 'add' ? `+ ${bLines[o.b]}` : o.t === 'del' ? `- ${aLines[o.a]}` : `  ${aLines[o.a]}`).join('\n');
+    out.hidden = false;
+    $('diff-copy-btn').hidden = false;
+}
+
+function bothJson(a, b) {
+    if (!/^\s*[[{]/.test(a) || !/^\s*[[{]/.test(b)) return false;
+    try { JSON.parse(a); JSON.parse(b); return true; } catch { return false; }
+}
+
+// ── MODO JSON POR CAMINHO ─────────────────────────────────────────
+function parseSide(raw, label) {
+    try { return { value: JSON.parse(raw) }; }
+    catch (err) { return { error: `Lado "${label}" não é um JSON válido: ${describeJsonError(raw, err).text}` }; }
+}
+
+function runJson(leftRaw, rightRaw) {
+    const a = parseSide(leftRaw.trim() || 'null', 'Original');
+    const b = parseSide(rightRaw.trim() || 'null', 'Modificado');
+    const error = a.error || b.error;
+    if (error) {
+        setStatus('error', error, { label: 'Comparar por linhas', run: () => { $('diff-mode-lines').checked = true; onModeChange(); runDiff(); } });
+        return;
+    }
+
+    const arrayKey = $('diff-opt-keyed').checked ? $('diff-opt-key').value.trim() : '';
+    const changes = jsonDiff(a.value, b.value, { arrayKey });
+    if (!changes.length) { setStatus('ok', 'Sem diferenças: os dois JSON têm o mesmo conteúdo (ordem das chaves e formatação não contam).'); return; }
+
+    const count = op => changes.filter(c => c.op === op).length;
+    setSummary([[count('+'), '+', 'text-bg-success', 'incluídos'], [count('-'), '−', 'text-bg-danger', 'removidos'], [count('~'), '~', 'text-bg-warning', 'alterados']]);
+
+    const out = $('diff-output');
+    out.className = 'diff-out mono-box diff-json';
+    out.setAttribute('aria-label', `${changes.length} mudança${changes.length > 1 ? 's' : ''} por caminho`);
+    const list = document.createElement('ul');
+    list.className = 'list-unstyled mb-0';
+    for (const c of changes) {
+        const li = document.createElement('li');
+        li.className = `diff-change diff-change-${{ '+': 'add', '-': 'del', '~': 'mod' }[c.op]}`;
+        const sign = document.createElement('span');
+        sign.className = 'diff-sign';
+        sign.textContent = c.op === '-' ? '−' : c.op;
+        sign.setAttribute('aria-label', { '+': 'incluído', '-': 'removido', '~': 'alterado' }[c.op]);
+        const path = document.createElement('span');
+        path.className = 'diff-path';
+        path.textContent = c.path;
+        li.append(sign, path);
+        const val = (text, cls) => { const s = document.createElement('span'); s.className = cls; s.textContent = text; return s; };
+        if (c.op === '~') li.append(': ', val(previewValue(c.from), 'diff-from'), ' → ', val(previewValue(c.to), 'diff-to'));
+        else if (c.op === '+') li.append(': ', val(previewValue(c.to), 'diff-to'));
+        else li.append(': ', val(previewValue(c.from), 'diff-from'));
+        // Valor completo no title quando a prévia foi cortada
+        const full = c.op === '~' ? `${JSON.stringify(c.from)} → ${JSON.stringify(c.to)}` : JSON.stringify(c.op === '+' ? c.to : c.from);
+        if (full.length > 80) li.title = full;
+        list.append(li);
+    }
+    out.append(list);
+    lastText = jsonDiffText(changes);
+    out.hidden = false;
+    $('diff-copy-btn').hidden = false;
+}
+
+// ── AÇÕES ─────────────────────────────────────────────────────────
+function runDiff() {
+    const leftRaw = $('diff-left').value;
+    const rightRaw = $('diff-right').value;
+    resetOutput();
+    if (!leftRaw.trim() && !rightRaw.trim()) {
+        const span = document.createElement('span');
+        span.className = 'text-body-secondary fst-italic';
+        span.textContent = 'Cole conteúdo nos dois lados para comparar.';
+        $('diff-status').append(span);
+        return;
+    }
+    if (mode() === 'json') runJson(leftRaw, rightRaw); else runLines(leftRaw, rightRaw);
 }
 
 function formatDiffJson() {
     const sortKeys = $('diff-opt-sort').checked;
-    const statusEl = $('diff-status');
-    const sides = [
-        ['diff-left',  'Original'],
-        ['diff-right', 'Modificado'],
-    ];
-
-    // Valida os dois lados antes de reescrever qualquer campo
-    const formatted = [];
-    for (const [id, label] of sides) {
-        const el  = $(id);
+    for (const [id, label] of [['diff-left', 'Original'], ['diff-right', 'Modificado']]) {
+        const el = $(id);
         const raw = el.value.trim();
         if (!raw) continue;
-        try {
-            const parsed = JSON.parse(raw);
-            formatted.push([el, JSON.stringify(sortKeys ? sortJsonKeys(parsed) : parsed, null, 2)]);
-        } catch (err) {
-            const info = describeJsonError(raw, err);
-            $('diff-output').classList.add('d-none');
-            $('diff-output').innerHTML = '';
-            setBadge('diff-add-badge', null);
-            setBadge('diff-del-badge', null);
-            setBadge('diff-chg-badge', null);
-            statusEl.innerHTML = '<span class="text-danger"><i class="bi bi-x-circle-fill me-1" aria-hidden="true"></i></span>';
-            statusEl.firstChild.appendChild(document.createTextNode(`Lado "${label}" não é um JSON válido — ${info.text}`));
-            return;
-        }
+        const parsed = parseSide(raw, label);
+        if (parsed.error) { resetOutput(); setStatus('error', parsed.error); return; }
+        el.value = JSON.stringify(sortKeys ? sortJsonKeys(parsed.value) : parsed.value, null, 2);
+        el.dispatchEvent(new Event('input', { bubbles: true }));   // persistência
     }
-    formatted.forEach(([el, text]) => { el.value = text; });
     runDiff();
 }
 
 function swapDiffSides() {
-    const left  = $('diff-left');
+    const left = $('diff-left');
     const right = $('diff-right');
     [left.value, right.value] = [right.value, left.value];
-    rerunIfShowing();
+    left.dispatchEvent(new Event('input', { bubbles: true }));
+    if (!$('diff-output').hidden || $('diff-status').childElementCount) runDiff();
 }
 
 function clearDiff() {
     $('diff-left').value = '';
     $('diff-right').value = '';
-    $('diff-status').innerHTML = '';
-    $('diff-output').classList.add('d-none');
-    $('diff-output').innerHTML = '';
-    setBadge('diff-add-badge', null);
-    setBadge('diff-del-badge', null);
-    setBadge('diff-chg-badge', null);
+    $('diff-left').dispatchEvent(new Event('input', { bubbles: true }));
+    resetOutput();
 }
 
-// Desabilita o que não vale para o modo atual (Visão/Ignorar só no Texto; Chave de array só no JSON)
-function syncDiffControls() {
-    const json = $('diff-mode').value === 'json';
-    ['diff-view', 'diff-opt-ws', 'diff-opt-case'].forEach(id => { $(id).disabled = json; });
-    $('diff-array-key').disabled = !json;
+// Opções que só fazem sentido em um dos modos ficam escondidas no outro
+function onModeChange() {
+    const json = mode() === 'json';
+    $('diff-view-group').hidden = json;
+    // d-flex tem !important e venceria o atributo hidden
+    $('diff-opts-lines').classList.toggle('d-none', json);
+    $('diff-opts-json').classList.toggle('d-none', !json);
+    $('diff-format-btn').hidden = json;   // no modo JSON a formatação não importa
+    $('diff-opt-key').disabled = !$('diff-opt-keyed').checked;
 }
 
 export default {
@@ -468,20 +371,25 @@ export default {
     name: 'Diff de Texto / JSON',
     icon: 'bi-file-diff',
     category: 'formatar',
-    keywords: 'comparar diferenca',
+    keywords: 'comparar diferenca json caminho jsonpath lado a lado',
     template,
-    persist: ['diff-left', 'diff-right', 'diff-opt-ws', 'diff-opt-case', 'diff-opt-sort', 'diff-mode', 'diff-view', 'diff-array-key'],
-    shortcuts: { run: '[data-action="run"]', clear: '[data-action="clear"]' },
-    init(el) {
-        // Trocar de modo/visão redesenha o resultado já exibido, sem precisar clicar em Comparar
-        el.addEventListener('change', e => {
-            if (!e.target.closest('#diff-mode, #diff-view, #diff-opt-ws, #diff-opt-case, #diff-array-key')) return;
-            syncDiffControls();
-            rerunIfShowing();
-        });
-        syncDiffControls();
-        // A restauração dos campos roda depois do init
-        setTimeout(syncDiffControls, 0);
+    persist: ['diff-left', 'diff-right', 'diff-opt-ws', 'diff-opt-case', 'diff-opt-sort',
+        'diff-mode-lines', 'diff-mode-json', 'diff-view-unified', 'diff-view-split', 'diff-opt-keyed', 'diff-opt-key'],
+    shortcuts: { run: '[data-action="run"]', copy: '#diff-copy-btn', clear: '[data-action="clear"]' },
+    actions: {
+        run: runDiff,
+        formatJson: formatDiffJson,
+        swap: swapDiffSides,
+        clear: clearDiff,
+        copy: btn => copyWithFeedback(btn, lastText),
     },
-    actions: { run: runDiff, formatJson: formatDiffJson, swap: swapDiffSides, clear: clearDiff },
+    init() {
+        const rerun = () => { if (!$('diff-output').hidden || $('diff-status').childElementCount) runDiff(); };
+        document.querySelectorAll('input[name="diff-mode"]').forEach(r => r.addEventListener('change', () => { onModeChange(); rerun(); }));
+        document.querySelectorAll('input[name="diff-view"]').forEach(r => r.addEventListener('change', rerun));
+        ['diff-opt-ws', 'diff-opt-case', 'diff-opt-keyed'].forEach(id => $(id).addEventListener('change', rerun));
+        $('diff-opt-key').addEventListener('change', rerun);
+        $('diff-opt-keyed').addEventListener('change', onModeChange);
+        onModeChange();
+    },
 };
