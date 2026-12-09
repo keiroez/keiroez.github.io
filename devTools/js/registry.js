@@ -37,6 +37,9 @@ import encode from '../tools/encode.js';
 import base64pdf from '../tools/base64pdf.js';
 import timestamp from '../tools/timestamp.js';
 import fake from '../tools/fake.js';
+import regex from '../tools/regex.js';
+import cron from '../tools/cron.js';
+import uuid from '../tools/uuid.js';
 import api from '../tools/api.js';
 
 // No máximo 4 cores de acento, uma por categoria de ferramenta; "contexto" é neutro.
@@ -52,9 +55,9 @@ export const CATEGORIES = {
 // Dentro de cada categoria, a barra lateral segue esta ordem
 export const TOOLS = [
     tasks, pomodoro, notes, links,
-    json, diff,
-    jwt, encode, base64pdf, timestamp,
-    fake,
+    json, regex, diff,
+    jwt, encode, base64pdf, timestamp, cron,
+    fake, uuid,
     api,
 ];
 
